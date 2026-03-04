@@ -1,20 +1,9 @@
 import { useMemo, useState, useCallback } from 'react'
 import { computeFullSimulation } from '#/lib/simulation/engine'
 import { getPatch } from '#/lib/simulation/grid'
+import type { ComfortDataPoint } from '#/types/simulation'
 
-export interface ComfortDataPoint {
-  tick: number
-  noise: number
-  sun: number
-  air: number
-  crowd: number
-  highTraffic: boolean
-  bigRoad: boolean
-  highBuildingShadow: boolean
-  hasTrafficLight: boolean
-  median: boolean
-  complexCrossing: boolean
-}
+export type { ComfortDataPoint }
 export function useSimulation() {
   const simulation = useMemo(() => computeFullSimulation(), [])
   const [tick, setTick] = useState(0)

@@ -1,14 +1,14 @@
 import type { Agent, Patch, StressLevel } from '#/lib/simulation/types'
 import { CROSSING_LANDUSES } from '#/lib/simulation/types'
 
-export function isAtCrossing(patch: Patch): boolean {
+function isAtCrossing(patch: Patch): boolean {
   return CROSSING_LANDUSES.includes(patch.landuse)
 }
 
 /**
  * Perceived safety decision tree for crossings (Q1-Q7).
  */
-export function perceivedSafetyState(agent: Agent, patch: Patch): StressLevel {
+function perceivedSafetyState(agent: Agent, patch: Patch): StressLevel {
   // Q1: High traffic?
   if (!patch.highTraffic) return 'baseline'
 
@@ -36,7 +36,7 @@ export function perceivedSafetyState(agent: Agent, patch: Patch): StressLevel {
 /**
  * Comfort state decision tree for sidewalks/parks.
  */
-export function comfortState(patch: Patch): StressLevel {
+function comfortState(patch: Patch): StressLevel {
   if (patch.comfortAirLevel >= 4) return 'stress'
   if (patch.comfortNoiseLevel >= 4) return 'stress'
   if (patch.comfortCrowdLevel >= 4) return 'stress'

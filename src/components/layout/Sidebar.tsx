@@ -1,7 +1,8 @@
 import { Link, useRouterState } from '@tanstack/react-router'
-import { useState, useEffect, useCallback } from 'react'
+import { useState } from 'react'
 import { Home, Activity, MapPin, PanelLeftClose, PanelLeft, Menu, Sun, Moon } from 'lucide-react'
 import { useTheme } from '#/hooks/simulation/useTheme'
+import { useSidebarCollapsed } from '#/hooks/useSidebarCollapsed'
 import { Button } from '#/components/ui/button'
 import {
   Sheet,
@@ -12,26 +13,10 @@ import {
 } from '#/components/ui/sheet'
 import { cn } from '#/lib/utils'
 
-const STORAGE_KEY = 'sidebar-collapsed'
-
 const NAV_ITEMS = [
   { to: '/' as const, label: 'Home', icon: Home },
   { to: '/simulation' as const, label: 'Simulation', icon: Activity },
 ]
-
-function useCollapsed() {
-  const [collapsed, setCollapsed] = useState(() => {
-    if (typeof window === 'undefined') return true
-    const stored = localStorage.getItem(STORAGE_KEY)
-    return stored === null ? true : stored === 'true'
-  })
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, String(collapsed))
-  }, [collapsed])
-
-  return [collapsed, setCollapsed] as const
-}
 
 /** Desktop persistent sidebar */
 function DesktopSidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
@@ -155,7 +140,7 @@ function MobileSidebar() {
 }
 
 export default function Sidebar() {
-  const [collapsed, setCollapsed] = useCollapsed()
+  const [collapsed, setCollapsed] = useSidebarCollapsed()
 
   return (
     <>

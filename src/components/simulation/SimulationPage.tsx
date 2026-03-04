@@ -143,7 +143,7 @@ export function SimulationPage() {
 
           {/* Agent info card */}
           <PanelCard title="Agent">
-            <div className="grid grid-cols-2 gap-x-4 gap-y-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1">
               <InfoRow label="Position" value={`(${agent.x}, ${agent.y})`} />
               <InfoRow label="Phase" value={String(agent.phase)} />
               <InfoRow label="Stress" value={`${agent.stressLevel} (${agent.stress})`} />

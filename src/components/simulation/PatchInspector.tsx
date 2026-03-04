@@ -17,7 +17,7 @@ export function PatchInspector({ patch }: PatchInspectorProps) {
 
   return (
     <PanelCard title={`Patch (${patch.x}, ${patch.y})`}>
-      <div className="grid grid-cols-2 gap-x-4 gap-y-1">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1">
         <InfoRow label="Landuse" value={patch.landuse} />
         <InfoRow label="On Path" value={boolStr(patch.isPath)} />
         <InfoRow label="Is Sidewalk" value={boolStr(patch.isSidewalk)} />

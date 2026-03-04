@@ -38,7 +38,7 @@ export function PlaybackControls({
     <Card className="p-3 md:p-4 gap-3">
       {/* Scrub bar */}
       <div className="flex items-center gap-2">
-        <span className="text-xs font-mono min-w-[3rem] text-right text-muted-foreground">
+        <span className="text-xs font-mono min-w-[2.5rem] sm:min-w-[3rem] text-right text-muted-foreground">
           {tick}
         </span>
         <Slider
@@ -48,7 +48,7 @@ export function PlaybackControls({
           onValueChange={([v]) => onScrub(v)}
           className="flex-1"
         />
-        <span className="text-xs font-mono min-w-[3rem] text-muted-foreground">
+        <span className="text-xs font-mono min-w-[2.5rem] sm:min-w-[3rem] text-muted-foreground">
           {maxTick}
         </span>
       </div>
@@ -80,7 +80,7 @@ export function PlaybackControls({
             max={30}
             value={[speed]}
             onValueChange={([v]) => onSpeedChange(v)}
-            className="w-20 md:w-28"
+            className="w-16 sm:w-20 md:w-28"
           />
           <span className="text-xs font-mono min-w-[2.5rem] text-muted-foreground">
             {speed}/s

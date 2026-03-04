@@ -7,7 +7,7 @@
 
 ## Current State
 
-**Status:** Core simulation engine complete, UI migrated to shadcn/ui components, building shadow update applied, comfort timeline bars added, visited path coloring added, persistent sidebar with theme toggle.
+**Status:** Core simulation engine complete, UI migrated to shadcn/ui components, building shadow update applied, comfort timeline bars added, visited path coloring added, persistent sidebar with theme toggle. CLAUDE.md compliance refactor applied.
 **Last verified:** `bun run test` (8/8 pass), `bun run build` (success)
 
 ---
@@ -43,6 +43,7 @@ Browser → TanStack Router (client-side only)
 | `movement.ts` | 15 `PhaseConfig` entries, `moveAgent()` pure function | ~60 | Done |
 | `stress.ts` | `isAtCrossing()`, `perceivedSafetyState()` (Q1-Q7 with `highBuildingShadow` at Q5), `comfortState()`, `updateStress()` | ~90 | Done |
 | `engine.ts` | `createInitialGrid()`, `createInitialAgent()`, `computeFullSimulation()` | ~75 | Done |
+| `environment-constants.ts` | Shared `sidewalkClear` and `crossingClear` patch presets | ~15 | Done |
 | `engine.test.ts` | 8 tests: grid structure, path, landuse, env data, full sim run, stress history | ~70 | Done |
 
 ### Hooks (`src/hooks/simulation/`)
@@ -53,6 +54,8 @@ Browser → TanStack Router (client-side only)
 | `usePlayback.ts` | `setInterval`-based animation, speed slider (1-30 tps), auto-pause at end | Done |
 | `useGridRenderer.ts` | Canvas resize observer, cell size calc, zoom/pan state, coordinate transforms | Done |
 | `useTheme.ts` | `useTheme()` read-write (Sidebar), `useIsDark()` read-only (anywhere), synced via custom event | Done |
+| `useComfortTimeline.ts` | Hover/tooltip state, dynamic barWidth via ResizeObserver, mouse event handlers | Done |
+| `useSidebarCollapsed.ts` | localStorage-persisted sidebar collapsed state (extracted from Sidebar) | Done |
 
 ### Components (`src/components/simulation/`)
 
@@ -65,8 +68,9 @@ Browser → TanStack Router (client-side only)
 | `StressChart.tsx` | Recharts LineChart in PanelCard — stress timeline, playhead, click-to-seek | Done |
 | `PatchInspector.tsx` | PanelCard showing patch coords, landuse, comfort levels, crossing attrs | Done |
 | `PanelCard.tsx` | Shared Card+Header+Title+Content wrapper + `InfoRow` key-value display | Done |
-| `ComfortTimeline.tsx` | 4 comfort blob bars + 6 boolean crossing bars, shared hover tooltip, crosshair, click-to-seek, Lucide icons | Done |
-| `ThemeToggle.tsx` | shadcn ghost Button — Sun/Moon icon (now used only as reference, theme toggle moved to Sidebar) | Deprecated |
+| `ComfortTimeline.tsx` | Config, tooltip, main layout — delegates bars to ComfortBar/BooleanBar | Done |
+| `ComfortBar.tsx` | Single comfort blob bar (SVG, Catmull-Rom spline via svg-utils) | Done |
+| `BooleanBar.tsx` | Single boolean crossing bar (SVG, contiguous true segments) | Done |
 
 ### Routes & Navigation
 
@@ -75,8 +79,8 @@ Browser → TanStack Router (client-side only)
 | `routes/simulation.tsx` | `/simulation` route composing `SimulationPage` | Done |
 | `routes/index.tsx` | Landing page with description + "Launch Simulation" link | Done |
 | `routes/__root.tsx` | Root layout — dark class on `<html>`, title "Manhattan Stress ABM" | Done |
-| `components/Sidebar.tsx` | Persistent collapsible sidebar (desktop) + Sheet overlay (mobile), theme toggle, localStorage state | Done |
-| `components/Header.tsx` | _(Replaced by Sidebar.tsx)_ | Deprecated |
+| `components/layout/Sidebar.tsx` | Persistent collapsible sidebar (desktop) + Sheet overlay (mobile), theme toggle, localStorage state | Done |
+| ~~`components/Header.tsx`~~ | _(Deleted — replaced by Sidebar.tsx)_ | Removed |
 
 ### Config & Styles
 
@@ -87,6 +91,7 @@ Browser → TanStack Router (client-side only)
 | `vitest.config.ts` | Isolated test config (avoids TanStack Start plugin conflicts) | Done |
 | `package.json` | Added `recharts@^3.7.0`, `lucide-react`, shadcn deps (`radix-ui`, `class-variance-authority`, `clsx`, `tailwind-merge`) | Done |
 | `components.json` | shadcn/ui config (New York style, neutral base) | Done |
+| `lib/svg-utils.ts` | `catmullRomToBezierPath()`, `buildBlobPath()` — pure SVG path utilities | Done |
 
 ---
 
@@ -219,6 +224,26 @@ Browser → TanStack Router (client-side only)
 ### 2026-03-04 — Stress Chart Tooltip Fix
 
 - Added `labelFormatter` to Recharts Tooltip to prefix tick number with "Tick", matching comfort timeline tooltip
+
+### 2026-03-04 — CLAUDE.md Compliance Refactor (Round 3)
+
+- **Sidebar moved:** `src/components/Sidebar.tsx` → `src/components/layout/Sidebar.tsx` per folder organization rule ("Layout components: `src/components/layout/`"). Updated import in `__root.tsx`.
+- **Removed re-export:** Deleted `export { buildBlobPath }` from `ComfortTimeline.tsx` (was a barrel-style re-export; `ComfortBar` already imports directly from `#/lib/svg-utils`). Also removed the unused `buildBlobPath` import.
+- **Made internal functions private:** `isAtCrossing()`, `perceivedSafetyState()`, `comfortState()` in `stress.ts` changed from `export function` to `function` — only used internally by `updateStress()`.
+
+### 2026-03-04 — CLAUDE.md Compliance Refactor (Round 2)
+
+- **Type promotion:** Moved `ComfortDataPoint` from `useSimulation.ts` to `src/types/simulation.ts` (cross-domain type used by hooks + 3 component files). `useSimulation` re-exports for backward compat.
+- **Hook extraction:** Moved inline `useCollapsed()` from `Sidebar.tsx` to `src/hooks/useSidebarCollapsed.ts`.
+- **Responsive grid fixes:** Changed `grid-cols-2` → `grid-cols-1 sm:grid-cols-2` in `PatchInspector.tsx` and `SimulationPage.tsx` Agent info card.
+- **Mobile label widths:** Changed `w-[70px]` → `w-[60px] sm:w-[70px]` in `ComfortBar.tsx` and `BooleanBar.tsx`.
+- **Playback responsive tweaks:** Scrub labels `min-w-[3rem]` → `min-w-[2.5rem] sm:min-w-[3rem]`, speed slider `w-20 md:w-28` → `w-16 sm:w-20 md:w-28`.
+
+### 2026-03-04 — CLAUDE.md Compliance Refactor
+
+- **ComfortTimeline.tsx** (431→151 lines): Extracted `ComfortBar` and `BooleanBar` to separate component files. Extracted SVG path utilities (`catmullRomToBezierPath`, `buildBlobPath`) to `src/lib/svg-utils.ts`. Extracted hover/tooltip/barWidth state to `useComfortTimeline` hook. Fixed hardcoded `barWidth=600` — now dynamically measured via `ResizeObserver` for mobile responsiveness.
+- **Environment data dedup:** Extracted shared `sidewalkClear` and `crossingClear` constants from `environment-data.ts` and `environment-data-v2.ts` into `environment-constants.ts`.
+- **Dead code removal:** Deleted unused `Header.tsx` (replaced by Sidebar) and `ThemeToggle.tsx` (theme toggle in Sidebar).
 
 ### 2026-03-04 — Visited Path Coloring + Sidebar Reorder
 

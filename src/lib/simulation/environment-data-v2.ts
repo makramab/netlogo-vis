@@ -1,19 +1,6 @@
 import type { Patch } from '#/lib/simulation/types'
 import { setGridRange, setPatchProps } from '#/lib/simulation/grid'
-
-/** Shared props to clear crossing variables on sidewalk patches. */
-const sidewalkClear: Partial<Patch> = {
-  isSidewalk: true,
-  highTraffic: false, bigRoad: false, hasTrafficLight: false,
-  median: false, complexCrossing: false, highBuildingShadow: false,
-}
-
-/** Shared props to clear comfort variables on crossing patches. */
-const crossingClear: Partial<Patch> = {
-  isSidewalk: false,
-  comfortSunExposureLevel: 0, comfortAirLevel: 0,
-  comfortCrowdLevel: 0, comfortNoiseLevel: 0,
-}
+import { sidewalkClear, crossingClear } from '#/lib/simulation/environment-constants'
 
 /**
  * Translates NetLogo `setup-environment-from-data-v2` (phases 8-15).
