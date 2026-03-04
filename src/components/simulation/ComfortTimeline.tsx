@@ -1,17 +1,9 @@
 import { Volume2, Sun, Wind, Users, CarFront, Route, Building2, TrafficCone, Fence, Waypoints } from 'lucide-react'
-import type { ComfortDataPoint } from '#/types/simulation'
+import type { ComfortDataPoint, MetricConfig, BooleanMetricConfig } from '#/types/simulation'
 import { useComfortTimeline } from '#/hooks/simulation/useComfortTimeline'
 import { PanelCard } from '#/components/simulation/PanelCard'
 import { ComfortBar } from '#/components/simulation/ComfortBar'
 import { BooleanBar } from '#/components/simulation/BooleanBar'
-
-export interface MetricConfig {
-  key: keyof Omit<ComfortDataPoint, 'tick'>
-  label: string
-  icon: React.ComponentType<{ size?: number; className?: string }>
-  color: string
-  fillOpacity: number
-}
 
 export const METRICS: MetricConfig[] = [
   { key: 'noise', label: 'Noise', icon: Volume2, color: '#8b5cf6', fillOpacity: 0.25 },
@@ -23,15 +15,6 @@ export const METRICS: MetricConfig[] = [
 export const BAR_HEIGHT = 28
 export const BOOL_BAR_HEIGHT = 14
 export const MAX_VALUE = 5
-
-export type BooleanKey = 'highTraffic' | 'bigRoad' | 'highBuildingShadow' | 'hasTrafficLight' | 'median' | 'complexCrossing'
-
-export interface BooleanMetricConfig {
-  key: BooleanKey
-  label: string
-  icon: React.ComponentType<{ size?: number; className?: string }>
-  color: string
-}
 
 export const BOOLEAN_METRICS: BooleanMetricConfig[] = [
   { key: 'highTraffic', label: 'Traffic', icon: CarFront, color: '#f97316' },

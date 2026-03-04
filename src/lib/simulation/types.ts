@@ -78,6 +78,5 @@ export function getStressColor(stressLevel: StressLevel): string {
 export const GRID_WIDTH = 61
 export const GRID_HEIGHT = 51
 export const MIN_X = -30
-export const MAX_X = 30
 export const MIN_Y = -25
 export const MAX_Y = 25

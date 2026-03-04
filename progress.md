@@ -7,7 +7,7 @@
 
 ## Current State
 
-**Status:** Core simulation engine complete, UI migrated to shadcn/ui components, building shadow update applied, comfort timeline bars added, visited path coloring added, persistent sidebar with theme toggle. CLAUDE.md compliance refactor applied.
+**Status:** Core simulation engine complete, UI migrated to shadcn/ui components, building shadow update applied, comfort timeline bars added, visited path coloring added, persistent sidebar with theme toggle. CLAUDE.md compliance refactor applied (4 rounds).
 **Last verified:** `bun run test` (8/8 pass), `bun run build` (success)
 
 ---
@@ -55,6 +55,7 @@ Browser → TanStack Router (client-side only)
 | `useGridRenderer.ts` | Canvas resize observer, cell size calc, zoom/pan state, coordinate transforms | Done |
 | `useTheme.ts` | `useTheme()` read-write (Sidebar), `useIsDark()` read-only (anywhere), synced via custom event | Done |
 | `useComfortTimeline.ts` | Hover/tooltip state, dynamic barWidth via ResizeObserver, mouse event handlers | Done |
+| `useBarMetrics.ts` | Shared bar calculations: maxTick, progressX, hoverX (used by ComfortBar + BooleanBar) | Done |
 | `useSidebarCollapsed.ts` | localStorage-persisted sidebar collapsed state (extracted from Sidebar) | Done |
 
 ### Components (`src/components/simulation/`)
@@ -71,6 +72,7 @@ Browser → TanStack Router (client-side only)
 | `ComfortTimeline.tsx` | Config, tooltip, main layout — delegates bars to ComfortBar/BooleanBar | Done |
 | `ComfortBar.tsx` | Single comfort blob bar (SVG, Catmull-Rom spline via svg-utils) | Done |
 | `BooleanBar.tsx` | Single boolean crossing bar (SVG, contiguous true segments) | Done |
+| `BarShell.tsx` | Shared bar layout: icon label + SVG viewBox + centerline + hover crosshair | Done |
 
 ### Routes & Navigation
 
@@ -233,6 +235,13 @@ Browser → TanStack Router (client-side only)
   - ComfortBar/BooleanBar: added 8px virtual padding on each side via `viewBox` offset (`-8 0 ${barWidth+16} ${height}`) to match Radix Slider thumb inset. Centerlines extended to full viewBox width.
   - useComfortTimeline: mouse-to-tick calculation adjusted to account for viewBox inset fraction.
 
+### 2026-03-04 — CLAUDE.md Compliance Refactor (Round 4)
+
+- **Type promotion:** Moved `MetricConfig`, `BooleanKey`, `BooleanMetricConfig` from `ComfortTimeline.tsx` to `src/types/simulation.ts` (cross-domain types imported by ComfortBar + BooleanBar).
+- **Dead export removed:** Deleted unused `MAX_X` constant from `lib/simulation/types.ts`.
+- **Import fix:** Changed `router.tsx` relative import `'./routeTree.gen'` → `'#/routeTree.gen'`.
+- **Bar deduplication:** Extracted shared bar logic into `useBarMetrics` hook (maxTick, progressX, hoverX calculations) and `BarShell` component (icon label + SVG viewBox + centerline + hover crosshair). `ComfortBar` and `BooleanBar` now compose these shared pieces instead of duplicating them.
+
 ### 2026-03-04 — CLAUDE.md Compliance Refactor (Round 3)
 
 - **Sidebar moved:** `src/components/Sidebar.tsx` → `src/components/layout/Sidebar.tsx` per folder organization rule ("Layout components: `src/components/layout/`"). Updated import in `__root.tsx`.
@@ -293,3 +302,4 @@ Browser → TanStack Router (client-side only)
 - [ ] **Lefthook** — Git hooks for pre-commit lint + typecheck
 - [ ] **GitHub Actions** — CI pipeline
 - [ ] **More tests** — Component smoke tests (jsdom), stress decision tree unit tests, movement edge cases
+- [ ] **Data-driven environment setup** — `environment-data.ts` (210 lines) and `environment-data-v2.ts` (178 lines) are structurally identical procedural scripts (50+ `setGridRange`/`setPatchProps` calls each). Could be refactored into a declarative config array + single `applyEnvironmentData(grid, phases)` applicator (~130 LOC savings). **Tradeoff:** current code maps 1:1 to NetLogo `setup-environment-from-data` / `setup-environment-from-data-v2` procedures, making verification straightforward. Worth doing if more phases (V3+) are added; otherwise the risk of breaking verified data outweighs the savings.
