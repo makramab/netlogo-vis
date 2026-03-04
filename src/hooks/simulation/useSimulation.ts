@@ -27,6 +27,21 @@ export function useSimulation() {
     [simulation],
   )
 
+  // Pre-compute agent position keys for all ticks (used to derive visited patches)
+  const agentPositionKeys = useMemo(
+    () => simulation.snapshots.map(s => `${s.agent.x},${s.agent.y}`),
+    [simulation],
+  )
+
+  // Set of patch coordinate keys the agent has visited up to the current tick
+  const visitedPatches = useMemo(() => {
+    const set = new Set<string>()
+    for (let i = 0; i <= tick; i++) {
+      set.add(agentPositionKeys[i]!)
+    }
+    return set
+  }, [agentPositionKeys, tick])
+
   const comfortHistory = useMemo(
     () => simulation.snapshots.map(s => {
       const patch = getPatch(s.grid, s.agent.x, s.agent.y)
@@ -65,6 +80,7 @@ export function useSimulation() {
     grid,
     stressHistory,
     comfortHistory,
+    visitedPatches,
     goToTick,
     stepForward,
     stepBackward,

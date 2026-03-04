@@ -7,7 +7,7 @@
 
 ## Current State
 
-**Status:** Core simulation engine complete, UI migrated to shadcn/ui components, building shadow update applied.
+**Status:** Core simulation engine complete, UI migrated to shadcn/ui components, building shadow update applied, comfort timeline bars added.
 **Last verified:** `bun run test` (8/8 pass), `bun run build` (success)
 
 ---
@@ -49,7 +49,7 @@ Browser → TanStack Router (client-side only)
 
 | File | Purpose | Status |
 |------|---------|--------|
-| `useSimulation.ts` | Pre-computed sim via `useMemo`, tick state, derived agent/grid/stressHistory | Done |
+| `useSimulation.ts` | Pre-computed sim via `useMemo`, tick state, derived agent/grid/stressHistory/comfortHistory | Done |
 | `usePlayback.ts` | `setInterval`-based animation, speed slider (1-30 tps), auto-pause at end | Done |
 | `useGridRenderer.ts` | Canvas resize observer, cell size calc, zoom/pan state, coordinate transforms | Done |
 | `useTheme.ts` | Dark/light toggle via `document.documentElement.classList` | Done |
@@ -65,6 +65,7 @@ Browser → TanStack Router (client-side only)
 | `StressChart.tsx` | Recharts LineChart in PanelCard — stress timeline, playhead, click-to-seek | Done |
 | `PatchInspector.tsx` | PanelCard showing patch coords, landuse, comfort levels, crossing attrs | Done |
 | `PanelCard.tsx` | Shared Card+Header+Title+Content wrapper + `InfoRow` key-value display | Done |
+| `ComfortTimeline.tsx` | 4 SVG blob bars (Noise/Sun/Air/Crowd) with shared hover tooltip, crosshair, click-to-seek, Lucide icons | Done |
 | `ThemeToggle.tsx` | shadcn ghost Button — Sun/Moon icon | Done |
 
 ### Routes & Navigation
@@ -83,7 +84,7 @@ Browser → TanStack Router (client-side only)
 | `tsconfig.json` | Path alias `@/*` → `#/*` | Done |
 | `styles.css` | shadcn theme variables (dark/light) + simulation-specific vars (`--chart-accent`, `--stress-*`) | Done |
 | `vitest.config.ts` | Isolated test config (avoids TanStack Start plugin conflicts) | Done |
-| `package.json` | Added `recharts@^3.7.0`, shadcn deps (`radix-ui`, `class-variance-authority`, `clsx`, `tailwind-merge`) | Done |
+| `package.json` | Added `recharts@^3.7.0`, `lucide-react`, shadcn deps (`radix-ui`, `class-variance-authority`, `clsx`, `tailwind-merge`) | Done |
 | `components.json` | shadcn/ui config (New York style, neutral base) | Done |
 
 ---
@@ -98,6 +99,7 @@ Browser → TanStack Router (client-side only)
 - Execution order matches NetLogo: defaults → landuse zones → path → roof → landuse defaults → env data V1 → env data V2
 - Roof/road overlap at (-13,24) and (-12,24): roof overwrites local road (same as NetLogo)
 - PatchInspector shows full properties for path patches and non-neutral landuse patches
+- Comfort timeline bars show 4 metrics along route with smooth Catmull-Rom blob shapes, shared hover tooltip, crosshair, and click-to-seek
 
 ---
 
@@ -179,6 +181,16 @@ Browser → TanStack Router (client-side only)
 - **Grid:** Removed `y=14-15, x=-15 to -8` local road zone (not in updated NetLogo)
 - **PatchInspector:** Shows `isSidewalk` and `highBuildingShadow`, removed `comfortSkyLevel`
 
+### 2026-03-04 — Comfort Timeline Bars
+
+- **New component:** `ComfortTimeline.tsx` — 4 horizontal SVG blob bars (Noise, Sun, Air, Crowd) placed below playback controls in left column
+- **Visual:** Catmull-Rom spline smoothing for organic blob shapes, height proportional to comfort value (1-5 scale), centered on bar midline
+- **Colors:** Noise=purple, Sun=amber, Air=sky blue, Crowd=rose
+- **Interaction:** Shared hover tooltip (fixed-positioned) shows all 4 values with qualitative labels, vertical crosshair across all bars, click-to-seek
+- **Icons:** Lucide React icons (Volume2, Sun, Wind, Users) replacing emoji stickers
+- **Data:** `comfortHistory` memoized array in `useSimulation` — looks up patch comfort levels at agent position per tick
+- **Dependency added:** `lucide-react@0.577.0`
+
 ---
 
 ## Planned / Future Work
@@ -203,7 +215,7 @@ Browser → TanStack Router (client-side only)
 - [ ] **Responsive testing** — Verify mobile viewport layout works
 - [ ] **Keyboard shortcuts** — Space for play/pause, arrow keys for step
 - [ ] **Legend** — Color legend for the grid (road, park, path, roof, neutral)
-- [ ] **Tooltip on chart** — Show agent position and patch info at hovered tick
+- [x] **Tooltip on chart** — Comfort timeline has shared hover tooltip showing all 4 metrics with qualitative labels
 - [ ] **URL state** — Persist tick/speed in URL query params for shareable links
 - [ ] **Performance** — Canvas rendering could skip unchanged frames during playback
 

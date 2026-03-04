@@ -166,8 +166,11 @@ export function applyLanduseDefaults(grid: Patch[][]) {
   }
 }
 
-export function getColorForPatch(patch: Patch, isDark: boolean): string {
-  if (patch.isPath) return isDark ? '#e53935' : '#f44336'
+export function getColorForPatch(patch: Patch, isDark: boolean, visited?: boolean): string {
+  if (patch.isPath) {
+    if (visited) return isDark ? '#2dd4bf' : '#14b8a6'
+    return isDark ? '#e53935' : '#f44336'
+  }
   switch (patch.landuse) {
     case 'roof': return isDark ? '#12121f' : '#424242'
     case 'park':

@@ -23,6 +23,7 @@ export function SimulationPage() {
     grid,
     stressHistory,
     comfortHistory,
+    visitedPatches,
     goToTick,
     stepForward,
     stepBackward,
@@ -91,6 +92,7 @@ export function SimulationPage() {
               cellSize={cellSize}
               zoom={zoom}
               offset={offset}
+              visitedPatches={visitedPatches}
               onWheel={handleWheel}
               onMouseDown={handleMouseDown}
               onMouseMove={handleMouseMove}
@@ -135,7 +137,6 @@ export function SimulationPage() {
             currentTick={tick}
             onSeek={goToTick}
           />
-          <PatchInspector patch={displayPatch} />
 
           {/* Agent info card */}
           <PanelCard title="Agent">
@@ -146,6 +147,8 @@ export function SimulationPage() {
               <InfoRow label="Timer" value={String(agent.stressTimer)} />
             </div>
           </PanelCard>
+
+          <PatchInspector patch={displayPatch} />
         </div>
       </div>
     </div>

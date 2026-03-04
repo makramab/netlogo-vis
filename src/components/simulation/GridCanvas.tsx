@@ -1,6 +1,6 @@
 import { useEffect, type RefObject } from 'react'
 import type { Patch } from '#/lib/simulation/types'
-import { GRID_HEIGHT, GRID_WIDTH } from '#/lib/simulation/types'
+import { GRID_HEIGHT, GRID_WIDTH, MIN_X, MIN_Y } from '#/lib/simulation/types'
 import { getColorForPatch } from '#/lib/simulation/grid'
 
 interface GridCanvasProps {
@@ -10,6 +10,7 @@ interface GridCanvasProps {
   cellSize: number
   zoom: number
   offset: { x: number; y: number }
+  visitedPatches?: Set<string>
   onWheel: (e: React.WheelEvent) => void
   onMouseDown: (e: React.MouseEvent) => void
   onMouseMove: (e: React.MouseEvent) => void
@@ -23,6 +24,7 @@ export function GridCanvas({
   cellSize,
   zoom,
   offset,
+  visitedPatches,
   onWheel,
   onMouseDown,
   onMouseMove,
@@ -47,11 +49,14 @@ export function GridCanvas({
         const sx = col * effectiveSize + offset.x
         const screenY = (GRID_HEIGHT - 1 - row) * effectiveSize + offset.y
 
-        ctx.fillStyle = getColorForPatch(patch, isDark)
+        const visited = patch.isPath && visitedPatches
+          ? visitedPatches.has(`${col + MIN_X},${row + MIN_Y}`)
+          : false
+        ctx.fillStyle = getColorForPatch(patch, isDark, visited)
         ctx.fillRect(sx, screenY, effectiveSize + 0.5, effectiveSize + 0.5)
       }
     }
-  }, [canvasRef, grid, isDark, cellSize, zoom, offset])
+  }, [canvasRef, grid, isDark, cellSize, zoom, offset, visitedPatches])
 
   return (
     <canvas
