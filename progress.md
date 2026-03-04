@@ -7,7 +7,7 @@
 
 ## Current State
 
-**Status:** Core simulation engine complete, UI migrated to shadcn/ui components, building shadow update applied, comfort timeline bars added.
+**Status:** Core simulation engine complete, UI migrated to shadcn/ui components, building shadow update applied, comfort timeline bars added, visited path coloring added.
 **Last verified:** `bun run test` (8/8 pass), `bun run build` (success)
 
 ---
@@ -49,7 +49,7 @@ Browser → TanStack Router (client-side only)
 
 | File | Purpose | Status |
 |------|---------|--------|
-| `useSimulation.ts` | Pre-computed sim via `useMemo`, tick state, derived agent/grid/stressHistory/comfortHistory | Done |
+| `useSimulation.ts` | Pre-computed sim via `useMemo`, tick state, derived agent/grid/stressHistory/comfortHistory/visitedPatches | Done |
 | `usePlayback.ts` | `setInterval`-based animation, speed slider (1-30 tps), auto-pause at end | Done |
 | `useGridRenderer.ts` | Canvas resize observer, cell size calc, zoom/pan state, coordinate transforms | Done |
 | `useTheme.ts` | Dark/light toggle via `document.documentElement.classList` | Done |
@@ -100,6 +100,7 @@ Browser → TanStack Router (client-side only)
 - Roof/road overlap at (-13,24) and (-12,24): roof overwrites local road (same as NetLogo)
 - PatchInspector shows full properties for path patches and non-neutral landuse patches
 - Comfort timeline bars show 4 metrics along route with smooth Catmull-Rom blob shapes, shared hover tooltip, crosshair, and click-to-seek
+- Visited path segments turn teal as agent traverses the route (red = upcoming, teal = visited)
 
 ---
 
@@ -190,6 +191,12 @@ Browser → TanStack Router (client-side only)
 - **Icons:** Lucide React icons (Volume2, Sun, Wind, Users) replacing emoji stickers
 - **Data:** `comfortHistory` memoized array in `useSimulation` — looks up patch comfort levels at agent position per tick
 - **Dependency added:** `lucide-react@0.577.0`
+
+### 2026-03-04 — Visited Path Coloring + Sidebar Reorder
+
+- **Visited path:** Path patches turn from red to teal (`#2dd4bf`/`#14b8a6`) as the agent walks over them. Tracked via a `Set<string>` of `"x,y"` keys derived from pre-computed agent positions.
+- **Files changed:** `grid.ts` (`getColorForPatch` gains `visited` param), `useSimulation.ts` (adds `agentPositionKeys` + `visitedPatches`), `GridCanvas.tsx` (accepts + uses `visitedPatches`), `SimulationPage.tsx` (wiring)
+- **Sidebar reorder:** Swapped Agent info card and PatchInspector — Agent is now above, variable-height PatchInspector sits at the bottom
 
 ---
 
