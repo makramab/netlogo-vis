@@ -7,7 +7,7 @@
 
 ## Current State
 
-**Status:** Core simulation engine complete, UI migrated to shadcn/ui components.
+**Status:** Core simulation engine complete, UI migrated to shadcn/ui components, building shadow update applied.
 **Last verified:** `bun run test` (8/8 pass), `bun run build` (success)
 
 ---
@@ -35,13 +35,13 @@ Browser → TanStack Router (client-side only)
 
 | File | Purpose | Lines | Status |
 |------|---------|-------|--------|
-| `types.ts` | Patch, Agent, SimulationSnapshot, Landuse, StressLevel, `getStressColor()`, `getStressLabel()`, grid constants | ~90 | Done |
+| `types.ts` | Patch (with `isSidewalk`, `highBuildingShadow`), Agent, SimulationSnapshot, Landuse, StressLevel, `getStressColor()`, `getStressLabel()`, grid constants | ~85 | Done |
 | `grid.ts` | `createGrid()`, `applyLanduseZones()`, `applyLanduseDefaults()`, `getColorForPatch()` | ~200 | Done |
 | `path.ts` | 15 path segments, `getPathPatches()`, `applyPathToGrid()`, `applyRoofOverlay()` | ~75 | Done |
 | `environment-data.ts` | V1 overrides — phases 1-7 (12 sidewalks + 12 crossings) | ~240 | Done |
 | `environment-data-v2.ts` | V2 overrides — phases 8-15 (11 sidewalks + 8 crossings) | ~200 | Done |
 | `movement.ts` | 15 `PhaseConfig` entries, `moveAgent()` pure function | ~60 | Done |
-| `stress.ts` | `isAtCrossing()`, `perceivedSafetyState()` (Q1-Q6), `comfortState()`, `updateStress()` | ~90 | Done |
+| `stress.ts` | `isAtCrossing()`, `perceivedSafetyState()` (Q1-Q7 with `highBuildingShadow` at Q5), `comfortState()`, `updateStress()` | ~90 | Done |
 | `engine.ts` | `createInitialGrid()`, `createInitialAgent()`, `computeFullSimulation()` | ~75 | Done |
 | `engine.test.ts` | 8 tests: grid structure, path, landuse, env data, full sim run, stress history | ~70 | Done |
 
@@ -91,7 +91,7 @@ Browser → TanStack Router (client-side only)
 ## Verified Behaviors
 
 - Agent follows exact 15-phase route: (-5,-18) → ... → (-11,-10)
-- Stress decision trees match NetLogo 1:1 (perceived safety Q1-Q6, comfort thresholds)
+- Stress decision trees match NetLogo 1:1 (perceived safety Q1-Q7 with building shadow at Q5, comfort thresholds)
 - Hold timer: stress/relief apply immediately with 3-tick hold; baseline only after timer expires
 - `check-farside-traffic` auto-updates at crossings 9 and 10 (clear_visibility=False)
 - Environment data (V1 + V2) matches NetLogo `setup-environment-from-data` and `setup-environment-from-data-v2` line-by-line
@@ -109,9 +109,7 @@ Browser → TanStack Router (client-side only)
 
 3. **Crossing 5 x=28:** x=28 is not in collector road 2 range (x=24-27), so landuse is "neutral" there. Crossing properties set but crossing logic won't trigger for that single patch. Same as NetLogo.
 
-4. **`hasSidewalk`:** Declared in both NetLogo and our code, never set, always false. Dead code in both.
-
-5. **`comfortTreeLevel`:** Default is 0 (NetLogo line commented out: `;set comfort-tree-level 2`). If user uncomments it, our default needs to change to 2.
+4. **`isSidewalk` on non-path patches:** Only path patches touched by environment data get `isSidewalk` set. All other patches retain the default `false`.
 
 ---
 
@@ -159,6 +157,28 @@ Browser → TanStack Router (client-side only)
 - **CSS cleanup:** Removed `--bg-primary`, `--bg-secondary`, `--bg-surface`, `--text-primary`, `--text-secondary`, `--border-color` from both `:root` and `html.light`. Kept simulation-specific: `--chart-accent`, `--stress-high`, `--stress-baseline`, `--stress-relief`.
 - **Simplify pass:** Removed unnecessary `cn()` wrapper, deduplicated Card shell (3x → `PanelCard`), deduplicated `Row` component (2x → `InfoRow`), deduplicated stress label mapping (2x → `getStressLabel`), fixed inconsistent `boolStr` usage.
 
+### 2026-03-04 — Building Shadow Update
+
+- **Source:** Updated NetLogo model (`manhattan_stress_abm_building_shadow_update.nlogo`) + `CHANGELOG_building_shadow_update.md`
+- **Patch interface changes:**
+  - Added `isSidewalk: boolean` — explicitly marks path patches as sidewalk or crossing
+  - Added `highBuildingShadow: boolean` — >=60% building shadow coverage at crossings
+  - Removed `hasSidewalk` (replaced by `isSidewalk`), `comfortTreeLevel`, `comfortSkyLevel` (unused)
+- **Perceived safety flowchart updated (Q5→Q7):**
+  - New Q5: `highBuildingShadow = true → baseline` (shadow provides safety on big roads)
+  - Old Q5 (median) → Q6, old Q6 (complex) → Q7
+- **Environment data (V1 + V2):**
+  - Every sidewalk block now sets `isSidewalk: true` + clears all crossing vars
+  - Every crossing block now sets `isSidewalk: false` + clears all comfort vars to 0 + sets `highBuildingShadow`
+  - `highBuildingShadow` values assigned per satellite image analysis (6 true, 14 false across 20 crossings)
+- **V2 range changes:**
+  - V2 Sidewalk 4: y=9-13 → y=9-16 (extended)
+  - V2 Crossing 2: y=14-15 → y=17-18 (moved to local road band)
+  - V2 Sidewalk 5: y=16-21 → y=19-21 (shortened)
+  - V2 Sidewalk 5 crowd override: patch (-11,17) → (-11,20)
+- **Grid:** Removed `y=14-15, x=-15 to -8` local road zone (not in updated NetLogo)
+- **PatchInspector:** Shows `isSidewalk` and `highBuildingShadow`, removed `comfortSkyLevel`
+
 ---
 
 ## Planned / Future Work
@@ -167,7 +187,7 @@ Browser → TanStack Router (client-side only)
 
 ### Near-term (model enhancements)
 
-- [ ] **New patch properties** — User indicated they will add more features/parameters to the model. When added to the NetLogo model:
+- [ ] **New patch properties** — When new fields are added to the NetLogo model:
   - Add field to `Patch` interface in `types.ts`
   - Set default in `createDefaultPatch()` in `grid.ts`
   - Add overrides in `environment-data.ts` / `environment-data-v2.ts` (helpers already accept `Partial<Patch>`)
@@ -177,10 +197,6 @@ Browser → TanStack Router (client-side only)
 - [ ] **New stress decision branches** — If the comfort or perceived-safety logic is extended (new questions, new thresholds), update `stress.ts`.
 
 - [ ] **New landuse types** — If new zones are added: update `Landuse` union, `CROSSING_LANDUSES` if road-type, `applyLanduseZones()`, `applyLanduseDefaults()`, `getColorForPatch()`.
-
-- [ ] **`comfortTreeLevel` activation** — If NetLogo uncomments `set comfort-tree-level 2`, update default in `createDefaultPatch()` from 0 to 2 and potentially add to comfort decision tree.
-
-- [ ] **`hasSidewalk` activation** — If NetLogo starts using `has_sidewalk`, wire it into relevant logic.
 
 ### UI improvements
 

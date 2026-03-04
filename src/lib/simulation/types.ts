@@ -24,24 +24,21 @@ export interface Patch {
   y: number
   landuse: Landuse
   isPath: boolean
+  isSidewalk: boolean
 
   // Crossing features
-  hasSidewalk: boolean
+  highTraffic: boolean
+  bigRoad: boolean
+  highBuildingShadow: boolean
   median: boolean
   hasTrafficLight: boolean
   complexCrossing: boolean
-
-  // Binary attributes
-  highTraffic: boolean
-  bigRoad: boolean
 
   // Comfort levels (1-5)
   comfortNoiseLevel: number
   comfortSunExposureLevel: number
   comfortAirLevel: number
   comfortCrowdLevel: number
-  comfortTreeLevel: number
-  comfortSkyLevel: number
 }
 
 export interface Agent {

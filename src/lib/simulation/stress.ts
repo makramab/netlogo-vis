@@ -6,7 +6,7 @@ export function isAtCrossing(patch: Patch): boolean {
 }
 
 /**
- * Perceived safety decision tree for crossings (Q1-Q6).
+ * Perceived safety decision tree for crossings (Q1-Q7).
  */
 export function perceivedSafetyState(agent: Agent, patch: Patch): StressLevel {
   // Q1: High traffic?
@@ -21,10 +21,13 @@ export function perceivedSafetyState(agent: Agent, patch: Patch): StressLevel {
   // Q4: Big road?
   if (!patch.bigRoad) return 'baseline'
 
-  // Q5: Median?
+  // Q5: High building shadow? (>=60% coverage provides safety)
+  if (patch.highBuildingShadow) return 'baseline'
+
+  // Q6: Median?
   if (!patch.median) return 'stress'
 
-  // Q6: Complex crossing?
+  // Q7: Complex crossing?
   if (patch.complexCrossing) return 'stress'
 
   return 'baseline'

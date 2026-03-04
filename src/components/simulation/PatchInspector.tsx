@@ -20,10 +20,12 @@ export function PatchInspector({ patch }: PatchInspectorProps) {
       <div className="grid grid-cols-2 gap-x-4 gap-y-1">
         <InfoRow label="Landuse" value={patch.landuse} />
         <InfoRow label="On Path" value={boolStr(patch.isPath)} />
+        <InfoRow label="Is Sidewalk" value={boolStr(patch.isSidewalk)} />
         {(patch.isPath || patch.landuse !== 'neutral') && (
           <>
             <InfoRow label="High Traffic" value={boolStr(patch.highTraffic)} />
             <InfoRow label="Big Road" value={boolStr(patch.bigRoad)} />
+            <InfoRow label="Bldg Shadow" value={boolStr(patch.highBuildingShadow)} />
             <InfoRow label="Traffic Light" value={boolStr(patch.hasTrafficLight)} />
             <InfoRow label="Median" value={boolStr(patch.median)} />
             <InfoRow label="Complex" value={boolStr(patch.complexCrossing)} />
@@ -31,7 +33,6 @@ export function PatchInspector({ patch }: PatchInspectorProps) {
             <InfoRow label="Sun" value={String(patch.comfortSunExposureLevel)} />
             <InfoRow label="Air" value={String(patch.comfortAirLevel)} />
             <InfoRow label="Crowd" value={String(patch.comfortCrowdLevel)} />
-            <InfoRow label="Sky" value={String(patch.comfortSkyLevel)} />
           </>
         )}
       </div>

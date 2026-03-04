@@ -9,6 +9,7 @@ import { GridCanvas } from '#/components/simulation/GridCanvas'
 import { AgentOverlay } from '#/components/simulation/AgentOverlay'
 import { PlaybackControls } from '#/components/simulation/PlaybackControls'
 import { StressChart } from '#/components/simulation/StressChart'
+import { ComfortTimeline } from '#/components/simulation/ComfortTimeline'
 import { PatchInspector } from '#/components/simulation/PatchInspector'
 import { ThemeToggle } from '#/components/simulation/ThemeToggle'
 import { PanelCard, InfoRow } from '#/components/simulation/PanelCard'
@@ -21,6 +22,7 @@ export function SimulationPage() {
     agent,
     grid,
     stressHistory,
+    comfortHistory,
     goToTick,
     stepForward,
     stepBackward,
@@ -117,6 +119,12 @@ export function SimulationPage() {
             onReset={reset}
             onSpeedChange={setSpeed}
             onScrub={goToTick}
+          />
+
+          <ComfortTimeline
+            data={comfortHistory}
+            currentTick={tick}
+            onSeek={goToTick}
           />
         </div>
 

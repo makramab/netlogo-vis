@@ -316,6 +316,7 @@ Policy text is guidance; CI checks are the actual safety net.
 
 - Behavior changes must include or update automated tests.
 - If behavior, config, or setup changes, update docs in the same PR.
+- **Always update `progress.md`** after any non-trivial change. `progress.md` is the source of truth for project state — update the relevant sections (Current State, File Inventory, Verified Behaviors, Known Quirks, Changelog) so the next session can pick up where we left off.
 
 ## Git Conventions
 

@@ -7,18 +7,17 @@ export function createDefaultPatch(x: number, y: number): Patch {
     y,
     landuse: 'neutral',
     isPath: false,
-    hasSidewalk: false,
+    isSidewalk: false,
+    highTraffic: false,
+    bigRoad: false,
+    highBuildingShadow: false,
     median: false,
     hasTrafficLight: false,
     complexCrossing: false,
-    highTraffic: false,
-    bigRoad: false,
     comfortNoiseLevel: 3,
     comfortSunExposureLevel: 3,
     comfortAirLevel: 3,
     comfortCrowdLevel: 2,
-    comfortTreeLevel: 0,
-    comfortSkyLevel: 3,
   }
 }
 
@@ -105,12 +104,6 @@ export function applyLanduseZones(grid: Patch[][]) {
     { landuse: 'local road' },
   )
 
-  // Local road at y=14-15, x=-15 to -8
-  setGridRange(grid,
-    (x, y) => y >= 14 && y <= 15 && x >= -15 && x <= -8,
-    { landuse: 'local road' },
-  )
-
   // Park
   setGridRange(grid,
     (x, y) => x >= -17 && x <= -6 && y >= -9 && y <= -4,
@@ -127,13 +120,11 @@ export function applyLanduseDefaults(grid: Patch[][]) {
           p.comfortNoiseLevel = 3
           p.comfortSunExposureLevel = 3
           p.comfortAirLevel = 3
-          p.comfortSkyLevel = 3
           break
         case 'park-2':
           p.comfortNoiseLevel = 3
           p.comfortSunExposureLevel = 1
           p.comfortAirLevel = 3
-          p.comfortSkyLevel = 3
           break
         case 'roof':
           p.comfortSunExposureLevel = 1
@@ -169,8 +160,6 @@ export function applyLanduseDefaults(grid: Patch[][]) {
           p.comfortNoiseLevel = 3
           p.comfortSunExposureLevel = 3
           p.comfortAirLevel = 3
-          p.comfortTreeLevel = 3
-          p.comfortSkyLevel = 3
           break
       }
     }
