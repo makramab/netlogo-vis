@@ -1,4 +1,5 @@
-import { useCallback, useRef } from 'react'
+import { useCallback, useRef, useState } from 'react'
+import { Volume2, Sun, Wind, Users } from 'lucide-react'
 import type { ComfortDataPoint } from '#/hooks/simulation/useSimulation'
 import { PanelCard } from '#/components/simulation/PanelCard'
 
@@ -11,30 +12,29 @@ interface ComfortTimelineProps {
 interface MetricConfig {
   key: keyof Omit<ComfortDataPoint, 'tick'>
   label: string
-  icon: string
+  icon: React.ComponentType<{ size?: number; className?: string }>
   color: string
   fillOpacity: number
 }
 
 const METRICS: MetricConfig[] = [
-  { key: 'noise', label: 'Noise', icon: '\u{1F50A}', color: '#8b5cf6', fillOpacity: 0.25 },
-  { key: 'sun', label: 'Sun', icon: '\u2600\uFE0F', color: '#f59e0b', fillOpacity: 0.25 },
-  { key: 'air', label: 'Air', icon: '\u{1F4A8}', color: '#38bdf8', fillOpacity: 0.25 },
-  { key: 'crowd', label: 'Crowd', icon: '\u{1F465}', color: '#fb7185', fillOpacity: 0.25 },
+  { key: 'noise', label: 'Noise', icon: Volume2, color: '#8b5cf6', fillOpacity: 0.25 },
+  { key: 'sun', label: 'Sun', icon: Sun, color: '#f59e0b', fillOpacity: 0.25 },
+  { key: 'air', label: 'Air', icon: Wind, color: '#38bdf8', fillOpacity: 0.25 },
+  { key: 'crowd', label: 'Crowd', icon: Users, color: '#fb7185', fillOpacity: 0.25 },
 ]
 
 const BAR_HEIGHT = 28
-const LABEL_WIDTH = 70
-const PADDING_RIGHT = 8
 const MAX_VALUE = 5
 
-/**
- * Convert Catmull-Rom spline points to SVG cubic bezier path.
- * Tension 0 = Catmull-Rom, produces smooth organic curves through all points.
- */
+const VALUE_LABELS = ['None', 'Very Low', 'Low', 'Moderate', 'High', 'Very High']
+
+function getValueLabel(value: number): string {
+  return VALUE_LABELS[Math.round(Math.max(0, Math.min(value, 5)))] ?? 'Unknown'
+}
+
 function catmullRomToBezierPath(
   points: { x: number; y: number }[],
-  closed = false,
 ): string {
   if (points.length < 2) return ''
   if (points.length === 2) {
@@ -58,14 +58,9 @@ function catmullRomToBezierPath(
     d += `C${cp1x},${cp1y},${cp2x},${cp2y},${p2.x},${p2.y}`
   }
 
-  if (closed) d += 'Z'
   return d
 }
 
-/**
- * Build a symmetric blob path: top curve mirrored as bottom curve, closed.
- * The blob's vertical extent at each point = value / MAX_VALUE * halfHeight.
- */
 function buildBlobPath(
   data: ComfortDataPoint[],
   metricKey: keyof Omit<ComfortDataPoint, 'tick'>,
@@ -75,7 +70,7 @@ function buildBlobPath(
   if (data.length === 0) return ''
 
   const midY = height / 2
-  const halfHeight = height / 2 - 1 // 1px padding
+  const halfHeight = height / 2 - 1
   const maxTick = data[data.length - 1]!.tick
 
   const scaleX = (tick: number) =>
@@ -92,12 +87,10 @@ function buildBlobPath(
     bottomPoints.push({ x, y: midY + h })
   }
 
-  // Build top curve forward, bottom curve backward
   const topPath = catmullRomToBezierPath(topPoints)
   const revBottom = [...bottomPoints].reverse()
   const bottomPath = catmullRomToBezierPath(revBottom)
 
-  // Connect: top curve → line to last bottom → bottom curve → close
   return `${topPath}L${revBottom[0]!.x},${revBottom[0]!.y}${bottomPath.slice(bottomPath.indexOf('C'))}Z`
 }
 
@@ -105,57 +98,43 @@ function ComfortBar({
   data,
   metric,
   currentTick,
+  hoverTick,
   barWidth,
-  onSeek,
 }: {
   data: ComfortDataPoint[]
   metric: MetricConfig
   currentTick: number
+  hoverTick: number | null
   barWidth: number
-  onSeek: (tick: number) => void
 }) {
-  const svgRef = useRef<SVGSVGElement>(null)
   const maxTick = data.length > 0 ? data[data.length - 1]!.tick : 0
-
-  const handleClick = useCallback(
-    (e: React.MouseEvent<SVGSVGElement>) => {
-      const svg = svgRef.current
-      if (!svg || maxTick === 0) return
-      const rect = svg.getBoundingClientRect()
-      const x = e.clientX - rect.left
-      const tick = Math.round((x / rect.width) * maxTick)
-      onSeek(Math.max(0, Math.min(tick, maxTick)))
-    },
-    [maxTick, onSeek],
-  )
-
   const blobPath = buildBlobPath(data, metric.key, barWidth, BAR_HEIGHT)
 
-  // Progress indicator position
   const progressX = maxTick > 0 ? (currentTick / maxTick) * barWidth : 0
   const currentPoint = data.find(d => d.tick === currentTick)
   const currentVal = currentPoint ? (currentPoint[metric.key] as number) : 0
   const halfHeight = BAR_HEIGHT / 2 - 1
   const progressR = Math.max(2, (currentVal / MAX_VALUE) * halfHeight)
 
+  const hoverX = hoverTick !== null && maxTick > 0
+    ? (hoverTick / maxTick) * barWidth
+    : null
+
   return (
     <div className="flex items-center gap-2">
-      <span className="text-xs w-[70px] shrink-0 flex items-center gap-1 text-muted-foreground">
-        <span>{metric.icon}</span>
+      <span className="text-xs w-[70px] shrink-0 flex items-center gap-1.5 text-muted-foreground">
+        <metric.icon size={14} className="shrink-0" />
         <span className="font-medium">{metric.label}</span>
       </span>
       <svg
-        ref={svgRef}
         width="100%"
         height={BAR_HEIGHT}
         viewBox={`0 0 ${barWidth} ${BAR_HEIGHT}`}
         preserveAspectRatio="none"
-        className="cursor-pointer flex-1"
-        onClick={handleClick}
-        role="img"
-        aria-label={`${metric.label} comfort timeline`}
+        className="flex-1"
+        data-comfort-bar
+        style={{ pointerEvents: 'none' }}
       >
-        {/* Background track */}
         <rect
           x={0}
           y={BAR_HEIGHT / 2 - 0.5}
@@ -163,7 +142,6 @@ function ComfortBar({
           height={1}
           fill="var(--border)"
         />
-        {/* Blob fill */}
         <path
           d={blobPath}
           fill={metric.color}
@@ -172,7 +150,19 @@ function ComfortBar({
           strokeWidth={1.5}
           strokeOpacity={0.6}
         />
-        {/* Progress circle */}
+        {/* Hover crosshair on this bar */}
+        {hoverX !== null && (
+          <line
+            x1={hoverX}
+            y1={0}
+            x2={hoverX}
+            y2={BAR_HEIGHT}
+            stroke="var(--muted-foreground)"
+            strokeWidth={1}
+            strokeOpacity={0.5}
+            strokeDasharray="2 2"
+          />
+        )}
         <circle
           cx={progressX}
           cy={BAR_HEIGHT / 2}
@@ -187,24 +177,113 @@ function ComfortBar({
 }
 
 export function ComfortTimeline({ data, currentTick, onSeek }: ComfortTimelineProps) {
-  // Use a reasonable default width for the SVG viewBox coordinate space.
-  // The SVG scales to fill available width via width="100%" + preserveAspectRatio="none".
   const barWidth = 600
+  const containerRef = useRef<HTMLDivElement>(null)
+  const [hoverTick, setHoverTick] = useState<number | null>(null)
+  const [tooltipPos, setTooltipPos] = useState<{ clientX: number; clientY: number } | null>(null)
+
+  const maxTick = data.length > 0 ? data[data.length - 1]!.tick : 0
+
+  const tickFromMouseEvent = useCallback(
+    (e: React.MouseEvent) => {
+      const container = containerRef.current
+      if (!container || maxTick === 0) return null
+
+      const firstSvg = container.querySelector('svg[data-comfort-bar]')
+      if (!firstSvg) return null
+
+      const rect = firstSvg.getBoundingClientRect()
+      const x = e.clientX - rect.left
+      const ratio = x / rect.width
+      if (ratio < 0 || ratio > 1) return null
+      return Math.round(ratio * maxTick)
+    },
+    [maxTick],
+  )
+
+  const handleMouseMove = useCallback(
+    (e: React.MouseEvent) => {
+      const tick = tickFromMouseEvent(e)
+      if (tick === null) {
+        setHoverTick(null)
+        setTooltipPos(null)
+        return
+      }
+      setHoverTick(Math.max(0, Math.min(tick, maxTick)))
+      setTooltipPos({ clientX: e.clientX, clientY: e.clientY })
+    },
+    [tickFromMouseEvent, maxTick],
+  )
+
+  const handleMouseLeave = useCallback(() => {
+    setHoverTick(null)
+    setTooltipPos(null)
+  }, [])
+
+  const handleClick = useCallback(
+    (e: React.MouseEvent) => {
+      const tick = tickFromMouseEvent(e)
+      if (tick !== null) {
+        onSeek(Math.max(0, Math.min(tick, maxTick)))
+      }
+    },
+    [tickFromMouseEvent, maxTick, onSeek],
+  )
+
+  const hoverData = hoverTick !== null && hoverTick >= 0 && hoverTick < data.length
+    ? data[hoverTick]!
+    : null
 
   return (
     <PanelCard title="Comfort Along Route">
-      <div className="flex flex-col gap-1.5">
+      <div
+        ref={containerRef}
+        className="flex flex-col gap-1.5 cursor-pointer"
+        onMouseMove={handleMouseMove}
+        onMouseLeave={handleMouseLeave}
+        onClick={handleClick}
+      >
         {METRICS.map(metric => (
           <ComfortBar
             key={metric.key}
             data={data}
             metric={metric}
             currentTick={currentTick}
+            hoverTick={hoverTick}
             barWidth={barWidth}
-            onSeek={onSeek}
           />
         ))}
       </div>
+
+      {/* Tooltip rendered via fixed positioning to avoid clipping */}
+      {hoverData && tooltipPos && (
+        <div
+          className="pointer-events-none fixed z-50 rounded-lg border bg-card px-3 py-2 text-xs shadow-md"
+          style={{
+            left: tooltipPos.clientX,
+            top: tooltipPos.clientY - 12,
+            transform: 'translate(-50%, -100%)',
+          }}
+        >
+          <div className="font-semibold text-card-foreground mb-1">
+            Tick {hoverData.tick}
+          </div>
+          <div className="flex flex-col gap-0.5">
+            {METRICS.map(m => {
+              const val = hoverData[m.key] as number
+              return (
+                <div key={m.key} className="flex items-center gap-1.5">
+                  <m.icon size={12} className="shrink-0" style={{ color: m.color }} />
+                  <span className="text-muted-foreground">{m.label}</span>
+                  <span className="ml-auto font-medium text-card-foreground pl-3">
+                    {val} — {getValueLabel(val)}
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      )}
     </PanelCard>
   )
 }
