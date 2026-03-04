@@ -1,0 +1,199 @@
+# Manhattan Stress ABM — Progress Tracker
+
+> Source of truth for what exists, what's verified, and what's planned.
+> Updated alongside code changes. See git history for diffs.
+
+---
+
+## Current State
+
+**Status:** Core simulation engine complete, UI migrated to shadcn/ui components.
+**Last verified:** `bun run test` (8/8 pass), `bun run build` (success)
+
+---
+
+## Architecture
+
+```
+Browser → TanStack Router (client-side only)
+  → Simulation Engine (pure TypeScript, pre-computed at mount)
+  → Canvas (grid) + SVG (agent overlay) renderer
+  → Recharts (stress chart)
+  → Playback controls (scrub, step, play/pause, speed)
+```
+
+- **Pre-computed simulation:** ~238 ticks computed once via `computeFullSimulation()`. Playback = array index. Step backward and scrubbing are free.
+- **Canvas + SVG layering:** Canvas draws 61x51 colored rectangles. SVG overlays agent marker + handles mouse events.
+- **Dark theme default** with light toggle via shadcn CSS variables.
+- **UI components:** shadcn/ui primitives (Button, Card, Slider, Sheet) + Tailwind theme classes. No custom CSS variables for colors — uses shadcn tokens (`--background`, `--card`, `--border`, etc.).
+
+---
+
+## File Inventory
+
+### Simulation Engine (`src/lib/simulation/`)
+
+| File | Purpose | Lines | Status |
+|------|---------|-------|--------|
+| `types.ts` | Patch, Agent, SimulationSnapshot, Landuse, StressLevel, `getStressColor()`, `getStressLabel()`, grid constants | ~90 | Done |
+| `grid.ts` | `createGrid()`, `applyLanduseZones()`, `applyLanduseDefaults()`, `getColorForPatch()` | ~200 | Done |
+| `path.ts` | 15 path segments, `getPathPatches()`, `applyPathToGrid()`, `applyRoofOverlay()` | ~75 | Done |
+| `environment-data.ts` | V1 overrides — phases 1-7 (12 sidewalks + 12 crossings) | ~240 | Done |
+| `environment-data-v2.ts` | V2 overrides — phases 8-15 (11 sidewalks + 8 crossings) | ~200 | Done |
+| `movement.ts` | 15 `PhaseConfig` entries, `moveAgent()` pure function | ~60 | Done |
+| `stress.ts` | `isAtCrossing()`, `perceivedSafetyState()` (Q1-Q6), `comfortState()`, `updateStress()` | ~90 | Done |
+| `engine.ts` | `createInitialGrid()`, `createInitialAgent()`, `computeFullSimulation()` | ~75 | Done |
+| `engine.test.ts` | 8 tests: grid structure, path, landuse, env data, full sim run, stress history | ~70 | Done |
+
+### Hooks (`src/hooks/simulation/`)
+
+| File | Purpose | Status |
+|------|---------|--------|
+| `useSimulation.ts` | Pre-computed sim via `useMemo`, tick state, derived agent/grid/stressHistory | Done |
+| `usePlayback.ts` | `setInterval`-based animation, speed slider (1-30 tps), auto-pause at end | Done |
+| `useGridRenderer.ts` | Canvas resize observer, cell size calc, zoom/pan state, coordinate transforms | Done |
+| `useTheme.ts` | Dark/light toggle via `document.documentElement.classList` | Done |
+
+### Components (`src/components/simulation/`)
+
+| File | Purpose | Status |
+|------|---------|--------|
+| `SimulationPage.tsx` | Main layout composer — grid, controls, chart, inspector, agent info | Done |
+| `GridCanvas.tsx` | Canvas element, draws 61x51 grid, forwards mouse events | Done |
+| `AgentOverlay.tsx` | SVG overlay — agent circle (colored by stress), patch hover/click hit detection | Done |
+| `PlaybackControls.tsx` | shadcn Button + Slider — play/pause, step, reset, speed, scrub | Done |
+| `StressChart.tsx` | Recharts LineChart in PanelCard — stress timeline, playhead, click-to-seek | Done |
+| `PatchInspector.tsx` | PanelCard showing patch coords, landuse, comfort levels, crossing attrs | Done |
+| `PanelCard.tsx` | Shared Card+Header+Title+Content wrapper + `InfoRow` key-value display | Done |
+| `ThemeToggle.tsx` | shadcn ghost Button — Sun/Moon icon | Done |
+
+### Routes & Navigation
+
+| File | Purpose | Status |
+|------|---------|--------|
+| `routes/simulation.tsx` | `/simulation` route composing `SimulationPage` | Done |
+| `routes/index.tsx` | Landing page with description + "Launch Simulation" link | Done |
+| `routes/__root.tsx` | Root layout — dark class on `<html>`, title "Manhattan Stress ABM" | Done |
+| `components/Header.tsx` | shadcn Sheet sidebar nav with Home + Simulation links | Done |
+
+### Config & Styles
+
+| File | Change | Status |
+|------|--------|--------|
+| `tsconfig.json` | Path alias `@/*` → `#/*` | Done |
+| `styles.css` | shadcn theme variables (dark/light) + simulation-specific vars (`--chart-accent`, `--stress-*`) | Done |
+| `vitest.config.ts` | Isolated test config (avoids TanStack Start plugin conflicts) | Done |
+| `package.json` | Added `recharts@^3.7.0`, shadcn deps (`radix-ui`, `class-variance-authority`, `clsx`, `tailwind-merge`) | Done |
+| `components.json` | shadcn/ui config (New York style, neutral base) | Done |
+
+---
+
+## Verified Behaviors
+
+- Agent follows exact 15-phase route: (-5,-18) → ... → (-11,-10)
+- Stress decision trees match NetLogo 1:1 (perceived safety Q1-Q6, comfort thresholds)
+- Hold timer: stress/relief apply immediately with 3-tick hold; baseline only after timer expires
+- `check-farside-traffic` auto-updates at crossings 9 and 10 (clear_visibility=False)
+- Environment data (V1 + V2) matches NetLogo `setup-environment-from-data` and `setup-environment-from-data-v2` line-by-line
+- Execution order matches NetLogo: defaults → landuse zones → path → roof → landuse defaults → env data V1 → env data V2
+- Roof/road overlap at (-13,24) and (-12,24): roof overwrites local road (same as NetLogo)
+- PatchInspector shows full properties for path patches and non-neutral landuse patches
+
+---
+
+## Known Quirks (Matching NetLogo, Not Bugs)
+
+1. **Crossing 10 (x=1, y=12-13):** These patches are NOT in a local road landuse zone (the y=12-13 road only runs x=12-30). Environment data sets crossing properties, but `isAtCrossing()` returns false since landuse is "neutral". Comfort-state is used instead. Same behavior as NetLogo.
+
+2. **V2 Crossing 4 (y=24, x=-13 to -12):** Roof overlay overwrites local road landuse, so these patches have landuse="roof". Crossing properties are set but won't trigger crossing logic. Same as NetLogo.
+
+3. **Crossing 5 x=28:** x=28 is not in collector road 2 range (x=24-27), so landuse is "neutral" there. Crossing properties set but crossing logic won't trigger for that single patch. Same as NetLogo.
+
+4. **`hasSidewalk`:** Declared in both NetLogo and our code, never set, always false. Dead code in both.
+
+5. **`comfortTreeLevel`:** Default is 0 (NetLogo line commented out: `;set comfort-tree-level 2`). If user uncomments it, our default needs to change to 2.
+
+---
+
+## Changelog
+
+### 2026-03-04 — Initial Implementation
+
+- Implemented full 8-phase plan: types, grid, path, environment data (V1+V2), movement, stress, engine, hooks, components, routes
+- Pre-computed simulation (~238 ticks, deterministic, single agent)
+- Canvas + SVG layered renderer with zoom/pan
+- Recharts stress-over-time chart with playhead + click-to-seek
+- Full playback controls (play/pause, step fwd/back, reset, speed slider, scrub bar)
+- Patch inspector (hover/click to see properties)
+- Dark/light theme toggle
+- Landing page + `/simulation` route
+
+### 2026-03-04 — Bugfix: Infinite re-render loop
+
+- **Problem:** `GridCanvas` used `useEffect` + callback props to sync internal state (cellSize, zoom) up to parent, causing infinite render loop.
+- **Fix:** Lifted `useGridRenderer()` hook into `SimulationPage`. `GridCanvas` now receives all values as props.
+
+### 2026-03-04 — Bugfix: PatchInspector hiding sidewalk properties
+
+- **Problem:** `patch.landuse !== 'neutral'` condition hid all comfort/crossing values for sidewalk patches (which have landuse="neutral").
+- **Fix:** Changed to `patch.isPath || patch.landuse !== 'neutral'`. Path patches and non-neutral patches show full properties.
+
+### 2026-03-04 — Extensibility: Loosened helper type signatures
+
+- **Change:** `setComfortRange` and `setCrossingRange` in both environment-data files: `Partial<Pick<Patch, ...>>` → `Partial<Patch>`.
+- **Why:** Adding new Patch fields no longer requires updating helper type signatures.
+
+### 2026-03-04 — shadcn/ui Component Migration
+
+- **Scope:** Replaced all hand-rolled buttons, cards, sliders, and sidebar with shadcn/ui primitives. Eliminated 6 custom CSS variables that duplicated shadcn tokens.
+- **Components migrated:**
+  - `ThemeToggle` → shadcn `Button` (ghost, icon)
+  - `PatchInspector` → shadcn `Card` via shared `PanelCard` wrapper
+  - `StressChart` → `PanelCard` wrapper, removed `isDark` prop (uses CSS vars directly)
+  - `PlaybackControls` → shadcn `Button` + `Slider` + `Card`, deleted `ControlButton` helper
+  - `SimulationPage` → `Card` for grid container, `PanelCard`+`InfoRow` for agent info, Tailwind theme classes
+  - `Header` → shadcn `Sheet` (left side) + `Button`, replaces manual translate-x sidebar
+  - `index.tsx` → shadcn `Button` (lg, asChild) for CTA
+- **Shared components added:** `PanelCard` (Card+Header+Title+Content shell) and `InfoRow` (label-value grid row) in `src/components/simulation/PanelCard.tsx`
+- **Domain utility added:** `getStressLabel()` in `types.ts` alongside existing `getStressColor()`
+- **CSS cleanup:** Removed `--bg-primary`, `--bg-secondary`, `--bg-surface`, `--text-primary`, `--text-secondary`, `--border-color` from both `:root` and `html.light`. Kept simulation-specific: `--chart-accent`, `--stress-high`, `--stress-baseline`, `--stress-relief`.
+- **Simplify pass:** Removed unnecessary `cn()` wrapper, deduplicated Card shell (3x → `PanelCard`), deduplicated `Row` component (2x → `InfoRow`), deduplicated stress label mapping (2x → `getStressLabel`), fixed inconsistent `boolStr` usage.
+
+---
+
+## Planned / Future Work
+
+> Items below are anticipated based on the user's stated intent to add more features and parameters. Prioritize and scope as requirements become clear.
+
+### Near-term (model enhancements)
+
+- [ ] **New patch properties** — User indicated they will add more features/parameters to the model. When added to the NetLogo model:
+  - Add field to `Patch` interface in `types.ts`
+  - Set default in `createDefaultPatch()` in `grid.ts`
+  - Add overrides in `environment-data.ts` / `environment-data-v2.ts` (helpers already accept `Partial<Patch>`)
+  - Display in `PatchInspector.tsx`
+  - If stress-relevant, update `comfortState()` or `perceivedSafetyState()` in `stress.ts`
+
+- [ ] **New stress decision branches** — If the comfort or perceived-safety logic is extended (new questions, new thresholds), update `stress.ts`.
+
+- [ ] **New landuse types** — If new zones are added: update `Landuse` union, `CROSSING_LANDUSES` if road-type, `applyLanduseZones()`, `applyLanduseDefaults()`, `getColorForPatch()`.
+
+- [ ] **`comfortTreeLevel` activation** — If NetLogo uncomments `set comfort-tree-level 2`, update default in `createDefaultPatch()` from 0 to 2 and potentially add to comfort decision tree.
+
+- [ ] **`hasSidewalk` activation** — If NetLogo starts using `has_sidewalk`, wire it into relevant logic.
+
+### UI improvements
+
+- [ ] **Responsive testing** — Verify mobile viewport layout works
+- [ ] **Keyboard shortcuts** — Space for play/pause, arrow keys for step
+- [ ] **Legend** — Color legend for the grid (road, park, path, roof, neutral)
+- [ ] **Tooltip on chart** — Show agent position and patch info at hovered tick
+- [ ] **URL state** — Persist tick/speed in URL query params for shareable links
+- [ ] **Performance** — Canvas rendering could skip unchanged frames during playback
+
+### Infrastructure
+
+- [ ] **Biome** — Linting and formatting (referenced in CLAUDE.md but not yet configured)
+- [ ] **Lefthook** — Git hooks for pre-commit lint + typecheck
+- [ ] **GitHub Actions** — CI pipeline
+- [ ] **More tests** — Component smoke tests (jsdom), stress decision tree unit tests, movement edge cases
