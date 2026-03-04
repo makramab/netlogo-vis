@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react'
-import { Volume2, Sun, Wind, Users } from 'lucide-react'
+import { Volume2, Sun, Wind, Users, CarFront, Route, Building2, TrafficCone, Fence, Waypoints } from 'lucide-react'
 import type { ComfortDataPoint } from '#/hooks/simulation/useSimulation'
 import { PanelCard } from '#/components/simulation/PanelCard'
 
@@ -25,7 +25,26 @@ const METRICS: MetricConfig[] = [
 ]
 
 const BAR_HEIGHT = 28
+const BOOL_BAR_HEIGHT = 14
 const MAX_VALUE = 5
+
+type BooleanKey = 'highTraffic' | 'bigRoad' | 'highBuildingShadow' | 'hasTrafficLight' | 'median' | 'complexCrossing'
+
+interface BooleanMetricConfig {
+  key: BooleanKey
+  label: string
+  icon: React.ComponentType<{ size?: number; className?: string }>
+  color: string
+}
+
+const BOOLEAN_METRICS: BooleanMetricConfig[] = [
+  { key: 'highTraffic', label: 'Traffic', icon: CarFront, color: '#f97316' },
+  { key: 'bigRoad', label: 'Big Road', icon: Route, color: '#a78bfa' },
+  { key: 'highBuildingShadow', label: 'Bld. Shdw', icon: Building2, color: '#6b7280' },
+  { key: 'hasTrafficLight', label: 'Trf. Light', icon: TrafficCone, color: '#22c55e' },
+  { key: 'median', label: 'Median', icon: Fence, color: '#facc15' },
+  { key: 'complexCrossing', label: 'Complex', icon: Waypoints, color: '#ec4899' },
+]
 
 const VALUE_LABELS = ['None', 'Very Low', 'Low', 'Moderate', 'High', 'Very High']
 
@@ -176,6 +195,106 @@ function ComfortBar({
   )
 }
 
+function BooleanBar({
+  data,
+  metric,
+  currentTick,
+  hoverTick,
+  barWidth,
+}: {
+  data: ComfortDataPoint[]
+  metric: BooleanMetricConfig
+  currentTick: number
+  hoverTick: number | null
+  barWidth: number
+}) {
+  const maxTick = data.length > 0 ? data[data.length - 1]!.tick : 0
+
+  // Build rectangles for contiguous true segments
+  const segments: { x1: number; x2: number }[] = []
+  let segStart: number | null = null
+  for (let i = 0; i < data.length; i++) {
+    const val = data[i]![metric.key]
+    const x = maxTick > 0 ? (data[i]!.tick / maxTick) * barWidth : 0
+    if (val && segStart === null) {
+      segStart = x
+    } else if (!val && segStart !== null) {
+      segments.push({ x1: segStart, x2: x })
+      segStart = null
+    }
+  }
+  if (segStart !== null) {
+    segments.push({ x1: segStart, x2: barWidth })
+  }
+
+  const progressX = maxTick > 0 ? (currentTick / maxTick) * barWidth : 0
+  const hoverX = hoverTick !== null && maxTick > 0
+    ? (hoverTick / maxTick) * barWidth
+    : null
+
+  return (
+    <div className="flex items-center gap-2">
+      <span className="text-xs w-[70px] shrink-0 flex items-center gap-1.5 text-muted-foreground">
+        <metric.icon size={12} className="shrink-0" />
+        <span className="font-medium truncate">{metric.label}</span>
+      </span>
+      <svg
+        width="100%"
+        height={BOOL_BAR_HEIGHT}
+        viewBox={`0 0 ${barWidth} ${BOOL_BAR_HEIGHT}`}
+        preserveAspectRatio="none"
+        className="flex-1"
+        data-comfort-bar
+        style={{ pointerEvents: 'none' }}
+      >
+        <rect
+          x={0}
+          y={BOOL_BAR_HEIGHT / 2 - 0.5}
+          width={barWidth}
+          height={1}
+          fill="var(--border)"
+        />
+        {segments.map((seg, i) => (
+          <rect
+            key={i}
+            x={seg.x1}
+            y={1}
+            width={seg.x2 - seg.x1}
+            height={BOOL_BAR_HEIGHT - 2}
+            rx={2}
+            fill={metric.color}
+            fillOpacity={0.35}
+            stroke={metric.color}
+            strokeWidth={1}
+            strokeOpacity={0.5}
+          />
+        ))}
+        {hoverX !== null && (
+          <line
+            x1={hoverX}
+            y1={0}
+            x2={hoverX}
+            y2={BOOL_BAR_HEIGHT}
+            stroke="var(--muted-foreground)"
+            strokeWidth={1}
+            strokeOpacity={0.5}
+            strokeDasharray="2 2"
+          />
+        )}
+        <line
+          x1={progressX}
+          y1={1}
+          x2={progressX}
+          y2={BOOL_BAR_HEIGHT - 1}
+          stroke="var(--foreground)"
+          strokeWidth={1.5}
+          strokeOpacity={0.6}
+        />
+      </svg>
+    </div>
+  )
+}
+
 export function ComfortTimeline({ data, currentTick, onSeek }: ComfortTimelineProps) {
   const barWidth = 600
   const containerRef = useRef<HTMLDivElement>(null)
@@ -253,6 +372,19 @@ export function ComfortTimeline({ data, currentTick, onSeek }: ComfortTimelinePr
             barWidth={barWidth}
           />
         ))}
+
+        <div className="border-t border-border my-1 pt-1 flex flex-col gap-0.5">
+          {BOOLEAN_METRICS.map(metric => (
+            <BooleanBar
+              key={metric.key}
+              data={data}
+              metric={metric}
+              currentTick={currentTick}
+              hoverTick={hoverTick}
+              barWidth={barWidth}
+            />
+          ))}
+        </div>
       </div>
 
       {/* Tooltip rendered via fixed positioning to avoid clipping */}
@@ -282,6 +414,16 @@ export function ComfortTimeline({ data, currentTick, onSeek }: ComfortTimelinePr
               )
             })}
           </div>
+          {BOOLEAN_METRICS.some(m => hoverData[m.key]) && (
+            <div className="border-t border-border mt-1 pt-1 flex flex-col gap-0.5">
+              {BOOLEAN_METRICS.filter(m => hoverData[m.key]).map(m => (
+                <div key={m.key} className="flex items-center gap-1.5">
+                  <m.icon size={12} className="shrink-0" style={{ color: m.color }} />
+                  <span className="text-muted-foreground">{m.label}</span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </PanelCard>

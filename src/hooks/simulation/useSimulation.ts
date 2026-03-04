@@ -8,6 +8,12 @@ export interface ComfortDataPoint {
   sun: number
   air: number
   crowd: number
+  highTraffic: boolean
+  bigRoad: boolean
+  highBuildingShadow: boolean
+  hasTrafficLight: boolean
+  median: boolean
+  complexCrossing: boolean
 }
 export function useSimulation() {
   const simulation = useMemo(() => computeFullSimulation(), [])
@@ -51,6 +57,12 @@ export function useSimulation() {
         sun: patch?.comfortSunExposureLevel ?? 0,
         air: patch?.comfortAirLevel ?? 0,
         crowd: patch?.comfortCrowdLevel ?? 0,
+        highTraffic: patch?.highTraffic ?? false,
+        bigRoad: patch?.bigRoad ?? false,
+        highBuildingShadow: patch?.highBuildingShadow ?? false,
+        hasTrafficLight: patch?.hasTrafficLight ?? false,
+        median: patch?.median ?? false,
+        complexCrossing: patch?.complexCrossing ?? false,
       }
     }),
     [simulation],

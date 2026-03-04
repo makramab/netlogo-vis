@@ -3,7 +3,7 @@ import type { Patch } from '#/lib/simulation/types'
 import { getStressColor } from '#/lib/simulation/types'
 import { useSimulation } from '#/hooks/simulation/useSimulation'
 import { usePlayback } from '#/hooks/simulation/usePlayback'
-import { useTheme } from '#/hooks/simulation/useTheme'
+import { useIsDark } from '#/hooks/simulation/useTheme'
 import { useGridRenderer } from '#/hooks/simulation/useGridRenderer'
 import { GridCanvas } from '#/components/simulation/GridCanvas'
 import { AgentOverlay } from '#/components/simulation/AgentOverlay'
@@ -11,7 +11,6 @@ import { PlaybackControls } from '#/components/simulation/PlaybackControls'
 import { StressChart } from '#/components/simulation/StressChart'
 import { ComfortTimeline } from '#/components/simulation/ComfortTimeline'
 import { PatchInspector } from '#/components/simulation/PatchInspector'
-import { ThemeToggle } from '#/components/simulation/ThemeToggle'
 import { PanelCard, InfoRow } from '#/components/simulation/PanelCard'
 import { Card } from '#/components/ui/card'
 
@@ -36,13 +35,14 @@ export function SimulationPage() {
     stepForward,
   })
 
-  const { isDark, toggleTheme } = useTheme()
+  const isDark = useIsDark()
 
   const {
     canvasRef,
     cellSize,
     zoom,
     offset,
+    resizeKey,
     screenToNetlogo,
     handleWheel,
     handleMouseDown,
@@ -58,7 +58,7 @@ export function SimulationPage() {
   return (
     <div className="min-h-screen p-2 md:p-4 lg:p-6 bg-background">
       {/* Header bar */}
-      <div className="flex items-center justify-between mb-3 md:mb-4">
+      <div className="flex items-center justify-between mb-3 md:mb-4 pl-10 lg:pl-0">
         <h1 className="text-lg md:text-xl font-bold">
           Manhattan Stress ABM
         </h1>
@@ -72,7 +72,6 @@ export function SimulationPage() {
           >
             {agent.stressLevel}
           </span>
-          <ThemeToggle isDark={isDark} onToggle={toggleTheme} />
         </div>
       </div>
 
@@ -93,6 +92,7 @@ export function SimulationPage() {
               zoom={zoom}
               offset={offset}
               visitedPatches={visitedPatches}
+              resizeKey={resizeKey}
               onWheel={handleWheel}
               onMouseDown={handleMouseDown}
               onMouseMove={handleMouseMove}

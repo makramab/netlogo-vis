@@ -11,6 +11,7 @@ interface GridCanvasProps {
   zoom: number
   offset: { x: number; y: number }
   visitedPatches?: Set<string>
+  resizeKey?: number
   onWheel: (e: React.WheelEvent) => void
   onMouseDown: (e: React.MouseEvent) => void
   onMouseMove: (e: React.MouseEvent) => void
@@ -25,6 +26,7 @@ export function GridCanvas({
   zoom,
   offset,
   visitedPatches,
+  resizeKey,
   onWheel,
   onMouseDown,
   onMouseMove,
@@ -56,7 +58,7 @@ export function GridCanvas({
         ctx.fillRect(sx, screenY, effectiveSize + 0.5, effectiveSize + 0.5)
       }
     }
-  }, [canvasRef, grid, isDark, cellSize, zoom, offset, visitedPatches])
+  }, [canvasRef, grid, isDark, cellSize, zoom, offset, visitedPatches, resizeKey])
 
   return (
     <canvas

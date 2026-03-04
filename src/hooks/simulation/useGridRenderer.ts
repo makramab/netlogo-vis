@@ -6,6 +6,7 @@ export function useGridRenderer() {
   const [cellSize, setCellSize] = useState(10)
   const [offset, setOffset] = useState({ x: 0, y: 0 })
   const [zoom, setZoom] = useState(1)
+  const [resizeKey, setResizeKey] = useState(0)
   const dragRef = useRef({ isDragging: false, startX: 0, startY: 0, startOffX: 0, startOffY: 0 })
 
   // Coordinate transforms: NetLogo (center origin, y-up) → Screen (top-left, y-down)
@@ -31,6 +32,7 @@ export function useGridRenderer() {
 
       const cs = Math.min(width / GRID_WIDTH, height / GRID_HEIGHT)
       setCellSize(cs)
+      setResizeKey(k => k + 1)
     })
 
     observer.observe(canvas)
@@ -71,6 +73,7 @@ export function useGridRenderer() {
     cellSize,
     zoom,
     offset,
+    resizeKey,
     screenToNetlogo,
     handleWheel,
     handleMouseDown,

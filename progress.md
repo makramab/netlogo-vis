@@ -7,7 +7,7 @@
 
 ## Current State
 
-**Status:** Core simulation engine complete, UI migrated to shadcn/ui components, building shadow update applied, comfort timeline bars added, visited path coloring added.
+**Status:** Core simulation engine complete, UI migrated to shadcn/ui components, building shadow update applied, comfort timeline bars added, visited path coloring added, persistent sidebar with theme toggle.
 **Last verified:** `bun run test` (8/8 pass), `bun run build` (success)
 
 ---
@@ -52,21 +52,21 @@ Browser → TanStack Router (client-side only)
 | `useSimulation.ts` | Pre-computed sim via `useMemo`, tick state, derived agent/grid/stressHistory/comfortHistory/visitedPatches | Done |
 | `usePlayback.ts` | `setInterval`-based animation, speed slider (1-30 tps), auto-pause at end | Done |
 | `useGridRenderer.ts` | Canvas resize observer, cell size calc, zoom/pan state, coordinate transforms | Done |
-| `useTheme.ts` | Dark/light toggle via `document.documentElement.classList` | Done |
+| `useTheme.ts` | `useTheme()` read-write (Sidebar), `useIsDark()` read-only (anywhere), synced via custom event | Done |
 
 ### Components (`src/components/simulation/`)
 
 | File | Purpose | Status |
 |------|---------|--------|
 | `SimulationPage.tsx` | Main layout composer — grid, controls, chart, inspector, agent info | Done |
-| `GridCanvas.tsx` | Canvas element, draws 61x51 grid, forwards mouse events | Done |
+| `GridCanvas.tsx` | Canvas element, draws 61x51 grid, visited path coloring, resizeKey-driven redraws | Done |
 | `AgentOverlay.tsx` | SVG overlay — agent circle (colored by stress), patch hover/click hit detection | Done |
 | `PlaybackControls.tsx` | shadcn Button + Slider — play/pause, step, reset, speed, scrub | Done |
 | `StressChart.tsx` | Recharts LineChart in PanelCard — stress timeline, playhead, click-to-seek | Done |
 | `PatchInspector.tsx` | PanelCard showing patch coords, landuse, comfort levels, crossing attrs | Done |
 | `PanelCard.tsx` | Shared Card+Header+Title+Content wrapper + `InfoRow` key-value display | Done |
-| `ComfortTimeline.tsx` | 4 SVG blob bars (Noise/Sun/Air/Crowd) with shared hover tooltip, crosshair, click-to-seek, Lucide icons | Done |
-| `ThemeToggle.tsx` | shadcn ghost Button — Sun/Moon icon | Done |
+| `ComfortTimeline.tsx` | 4 comfort blob bars + 6 boolean crossing bars, shared hover tooltip, crosshair, click-to-seek, Lucide icons | Done |
+| `ThemeToggle.tsx` | shadcn ghost Button — Sun/Moon icon (now used only as reference, theme toggle moved to Sidebar) | Deprecated |
 
 ### Routes & Navigation
 
@@ -75,7 +75,8 @@ Browser → TanStack Router (client-side only)
 | `routes/simulation.tsx` | `/simulation` route composing `SimulationPage` | Done |
 | `routes/index.tsx` | Landing page with description + "Launch Simulation" link | Done |
 | `routes/__root.tsx` | Root layout — dark class on `<html>`, title "Manhattan Stress ABM" | Done |
-| `components/Header.tsx` | shadcn Sheet sidebar nav with Home + Simulation links | Done |
+| `components/Sidebar.tsx` | Persistent collapsible sidebar (desktop) + Sheet overlay (mobile), theme toggle, localStorage state | Done |
+| `components/Header.tsx` | _(Replaced by Sidebar.tsx)_ | Deprecated |
 
 ### Config & Styles
 
@@ -191,6 +192,27 @@ Browser → TanStack Router (client-side only)
 - **Icons:** Lucide React icons (Volume2, Sun, Wind, Users) replacing emoji stickers
 - **Data:** `comfortHistory` memoized array in `useSimulation` — looks up patch comfort levels at agent position per tick
 - **Dependency added:** `lucide-react@0.577.0`
+
+### 2026-03-04 — Persistent Collapsible Sidebar
+
+- **New component:** `Sidebar.tsx` replaces `Header.tsx`
+- **Desktop (>=1024px):** Persistent left sidebar, toggles between collapsed (60px, icons only) and expanded (200px, icons + labels). Collapsed by default for first-time visitors. State persisted in localStorage.
+- **Collapsed hover behavior:** Logo area swaps to expand icon on hover, acting as the expand trigger
+- **Mobile (<1024px):** Sheet overlay with hamburger button (unchanged UX)
+- **Theme toggle** moved from SimulationPage header to sidebar bottom. `useTheme` refactored: `useTheme()` (read-write, Sidebar only) + `useIsDark()` (read-only, synced via custom event)
+- **Canvas resize fix:** Added `resizeKey` counter in `useGridRenderer` that increments on every `ResizeObserver` callback. `GridCanvas` draw effect depends on it, ensuring redraws after sidebar transitions. Spacer div dispatches `window.resize` on `transitionend`.
+- **Root layout:** `__root.tsx` uses flex layout with Sidebar + main content area
+
+### 2026-03-04 — Boolean Crossing Bars in Comfort Timeline
+
+- **6 boolean bars** added below comfort blobs in `ComfortTimeline.tsx`: High Traffic, Big Road, Bld. Shadow, Trf. Light, Median, Complex
+- Thin (14px) flat rectangular segments for contiguous true ranges, separated by a border
+- Tooltip extended: active booleans shown in a "Crossing" section when hovered
+- `ComfortDataPoint` extended with 6 boolean fields from patch lookup
+
+### 2026-03-04 — Stress Chart Tooltip Fix
+
+- Added `labelFormatter` to Recharts Tooltip to prefix tick number with "Tick", matching comfort timeline tooltip
 
 ### 2026-03-04 — Visited Path Coloring + Sidebar Reorder
 

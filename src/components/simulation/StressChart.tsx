@@ -57,6 +57,7 @@ export function StressChart({ data, currentTick, onSeek }: StressChartProps) {
               color: 'var(--card-foreground)',
               fontSize: '12px',
             }}
+            labelFormatter={(label) => `Tick ${label}`}
             formatter={(value: number) => getStressLabel(value)}
           />
           <Line
