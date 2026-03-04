@@ -25,11 +25,10 @@ export function SimulationPage() {
     visitedPatches,
     goToTick,
     stepForward,
-    stepBackward,
     reset,
   } = useSimulation()
 
-  const { isPlaying, speed, setSpeed, togglePlay } = usePlayback({
+  const { isPlaying, speed, setSpeed, togglePlay, pause } = usePlayback({
     tick,
     maxTick,
     stepForward,
@@ -119,8 +118,7 @@ export function SimulationPage() {
             isPlaying={isPlaying}
             speed={speed}
             onTogglePlay={togglePlay}
-            onStepForward={stepForward}
-            onStepBackward={stepBackward}
+            onPause={pause}
             onReset={reset}
             onSpeedChange={setSpeed}
             onScrub={goToTick}

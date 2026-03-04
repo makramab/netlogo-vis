@@ -15,8 +15,7 @@ interface PlaybackControlsProps {
   isPlaying: boolean
   speed: number
   onTogglePlay: () => void
-  onStepForward: () => void
-  onStepBackward: () => void
+  onPause: () => void
   onReset: () => void
   onSpeedChange: (speed: number) => void
   onScrub: (tick: number) => void
@@ -28,12 +27,21 @@ export function PlaybackControls({
   isPlaying,
   speed,
   onTogglePlay,
-  onStepForward,
-  onStepBackward,
+  onPause,
   onReset,
   onSpeedChange,
   onScrub,
 }: PlaybackControlsProps) {
+  const skipBackward = () => {
+    onPause()
+    onScrub(Math.max(0, tick - 10))
+  }
+
+  const skipForward = () => {
+    onPause()
+    onScrub(Math.min(maxTick, tick + 10))
+  }
+
   return (
     <Card className="p-3 md:p-4 gap-3">
       {/* Scrub bar — left spacer matches comfort bar labels for alignment */}
@@ -56,13 +64,13 @@ export function PlaybackControls({
           <Button variant="secondary" size="icon" onClick={onReset} aria-label="Reset">
             <RotateCcw size={16} />
           </Button>
-          <Button variant="secondary" size="icon" onClick={onStepBackward} aria-label="Step backward">
+          <Button variant="secondary" size="icon" onClick={skipBackward} aria-label="Skip backward 10 ticks">
             <SkipBack size={16} />
           </Button>
           <Button variant="default" size="icon" onClick={onTogglePlay} aria-label={isPlaying ? 'Pause' : 'Play'}>
             {isPlaying ? <Pause size={18} /> : <Play size={18} />}
           </Button>
-          <Button variant="secondary" size="icon" onClick={onStepForward} aria-label="Step forward">
+          <Button variant="secondary" size="icon" onClick={skipForward} aria-label="Skip forward 10 ticks">
             <SkipForward size={16} />
           </Button>
         </div>

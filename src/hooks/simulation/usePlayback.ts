@@ -12,6 +12,7 @@ export function usePlayback({ tick, maxTick, stepForward }: UsePlaybackProps) {
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   const togglePlay = useCallback(() => setIsPlaying(p => !p), [])
+  const pause = useCallback(() => setIsPlaying(false), [])
 
   // Auto-pause at end
   useEffect(() => {
@@ -43,5 +44,6 @@ export function usePlayback({ tick, maxTick, stepForward }: UsePlaybackProps) {
     speed,
     setSpeed,
     togglePlay,
+    pause,
   }
 }
