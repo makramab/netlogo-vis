@@ -67,8 +67,11 @@ export function SimulationPage() {
             Tick {tick} / {maxTick}
           </span>
           <span
-            className="text-xs font-semibold px-2 py-1 rounded text-white"
-            style={{ backgroundColor: getStressColor(agent.stressLevel) }}
+            className="text-xs font-semibold px-2 py-1 rounded"
+            style={{
+              color: getStressColor(agent.stressLevel),
+              backgroundColor: `color-mix(in oklch, ${getStressColor(agent.stressLevel)} 15%, transparent)`,
+            }}
           >
             {agent.stressLevel}
           </span>

@@ -172,15 +172,15 @@ export function getColorForPatch(patch: Patch, isDark: boolean, visited?: boolea
     return isDark ? '#e53935' : '#f44336'
   }
   switch (patch.landuse) {
-    case 'roof': return isDark ? '#12121f' : '#424242'
+    case 'roof': return isDark ? '#0a0a0a' : '#424242'
     case 'park':
     case 'park-2': return isDark ? '#2d6a30' : '#4caf50'
     case 'arterial road':
     case 'collector road':
     case 'collector road 2':
-    case 'local road': return isDark ? '#5a5a6e' : '#b0b0b0'
+    case 'local road': return isDark ? '#525252' : '#b0b0b0'
     case 'mix use': return isDark ? '#9c4d7a' : '#e91e8c'
-    case 'commercial': return isDark ? '#3a5fa0' : '#2196f3'
-    default: return isDark ? '#1e1e2e' : '#f8f9fa'
+    case 'commercial': return isDark ? '#3a5f8a' : '#2196f3'
+    default: return isDark ? '#171717' : '#f8f9fa'
   }
 }

@@ -193,6 +193,12 @@ Browser → TanStack Router (client-side only)
 - **Data:** `comfortHistory` memoized array in `useSimulation` — looks up patch comfort levels at agent position per tick
 - **Dependency added:** `lucide-react@0.577.0`
 
+### 2026-03-04 — Dark Theme + UI Polish
+
+- **Dark theme:** Switched from purple-tinted Catppuccin palette to shadcn default neutral/zinc (`oklch` values). Card background slightly lighter than page background for visual separation.
+- **Grid colors:** Updated dark mode patch colors to neutral grays (`#171717` default, `#525252` roads, `#0a0a0a` roof)
+- **Stress badge:** Changed from saturated solid background + white text to soft tinted background (15% color-mix) + colored text, easier on eyes in dark mode
+
 ### 2026-03-04 — Persistent Collapsible Sidebar
 
 - **New component:** `Sidebar.tsx` replaces `Header.tsx`
