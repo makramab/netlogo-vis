@@ -40,16 +40,16 @@ export function ComfortBar({
       <svg
         width="100%"
         height={BAR_HEIGHT}
-        viewBox={`0 0 ${barWidth} ${BAR_HEIGHT}`}
+        viewBox={`-8 0 ${barWidth + 16} ${BAR_HEIGHT}`}
         preserveAspectRatio="none"
         className="flex-1"
         data-comfort-bar
         style={{ pointerEvents: 'none' }}
       >
         <rect
-          x={0}
+          x={-8}
           y={BAR_HEIGHT / 2 - 0.5}
-          width={barWidth}
+          width={barWidth + 16}
           height={1}
           fill="var(--border)"
         />

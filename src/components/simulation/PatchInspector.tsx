@@ -1,42 +1,84 @@
+import { useRef } from 'react'
 import type { Patch } from '#/lib/simulation/types'
-import { Card } from '#/components/ui/card'
-import { PanelCard, InfoRow } from '#/components/simulation/PanelCard'
+import { Card, CardHeader, CardTitle, CardContent } from '#/components/ui/card'
+import { InfoRow } from '#/components/simulation/PanelCard'
 
 interface PatchInspectorProps {
   patch: Patch | null
 }
 
 export function PatchInspector({ patch }: PatchInspectorProps) {
-  if (!patch) {
-    return (
-      <Card className="p-3 md:p-4 gap-0 text-sm text-muted-foreground">
-        Hover or click a patch to inspect
-      </Card>
-    )
-  }
+  const lastPatchRef = useRef<Patch | null>(null)
+  if (patch) lastPatchRef.current = patch
+
+  const display = patch ?? lastPatchRef.current
+  const hasDetails = display ? (display.isPath || display.landuse !== 'neutral') : false
+  const isVisible = patch !== null
 
   return (
-    <PanelCard title={`Patch (${patch.x}, ${patch.y})`}>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1">
-        <InfoRow label="Landuse" value={patch.landuse} />
-        <InfoRow label="On Path" value={boolStr(patch.isPath)} />
-        <InfoRow label="Is Sidewalk" value={boolStr(patch.isSidewalk)} />
-        {(patch.isPath || patch.landuse !== 'neutral') && (
-          <>
-            <InfoRow label="High Traffic" value={boolStr(patch.highTraffic)} />
-            <InfoRow label="Big Road" value={boolStr(patch.bigRoad)} />
-            <InfoRow label="Bldg Shadow" value={boolStr(patch.highBuildingShadow)} />
-            <InfoRow label="Traffic Light" value={boolStr(patch.hasTrafficLight)} />
-            <InfoRow label="Median" value={boolStr(patch.median)} />
-            <InfoRow label="Complex" value={boolStr(patch.complexCrossing)} />
-            <InfoRow label="Noise" value={String(patch.comfortNoiseLevel)} />
-            <InfoRow label="Sun" value={String(patch.comfortSunExposureLevel)} />
-            <InfoRow label="Air" value={String(patch.comfortAirLevel)} />
-            <InfoRow label="Crowd" value={String(patch.comfortCrowdLevel)} />
-          </>
-        )}
+    <Card className="p-0 gap-0 text-sm transition-all duration-200">
+      {/* Placeholder — visible when no patch */}
+      <div
+        className="grid transition-[grid-template-rows,opacity] duration-200"
+        style={{ gridTemplateRows: isVisible ? '0fr' : '1fr' }}
+      >
+        <div className="overflow-hidden">
+          <p className="p-3 md:p-4 text-muted-foreground">
+            Hover or click a patch to inspect
+          </p>
+        </div>
       </div>
-    </PanelCard>
+
+      {/* Details — visible when patch exists */}
+      <div
+        className="grid transition-[grid-template-rows,opacity] duration-200"
+        style={{
+          gridTemplateRows: isVisible ? '1fr' : '0fr',
+          opacity: isVisible ? 1 : 0,
+        }}
+      >
+        <div className="overflow-hidden">
+          {display && (
+            <>
+              <CardHeader className="p-3 md:p-4 pb-0">
+                <CardTitle className="text-sm">
+                  Patch ({display.x}, {display.y})
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-3 md:p-4 pt-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1">
+                  <InfoRow label="Landuse" value={display.landuse} />
+                  <InfoRow label="On Path" value={boolStr(display.isPath)} />
+                  <InfoRow label="Is Sidewalk" value={boolStr(display.isSidewalk)} />
+
+                  {/* Extra details — animated expand/collapse */}
+                  <div
+                    className="grid col-span-full grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 transition-[grid-template-rows,opacity] duration-200"
+                    style={{
+                      gridTemplateRows: hasDetails ? '1fr' : '0fr',
+                      opacity: hasDetails ? 1 : 0,
+                    }}
+                  >
+                    <div className="overflow-hidden grid grid-cols-1 sm:grid-cols-2 col-span-full gap-x-4 gap-y-1">
+                      <InfoRow label="High Traffic" value={boolStr(display.highTraffic)} />
+                      <InfoRow label="Big Road" value={boolStr(display.bigRoad)} />
+                      <InfoRow label="Bldg Shadow" value={boolStr(display.highBuildingShadow)} />
+                      <InfoRow label="Traffic Light" value={boolStr(display.hasTrafficLight)} />
+                      <InfoRow label="Median" value={boolStr(display.median)} />
+                      <InfoRow label="Complex" value={boolStr(display.complexCrossing)} />
+                      <InfoRow label="Noise" value={String(display.comfortNoiseLevel)} />
+                      <InfoRow label="Sun" value={String(display.comfortSunExposureLevel)} />
+                      <InfoRow label="Air" value={String(display.comfortAirLevel)} />
+                      <InfoRow label="Crowd" value={String(display.comfortCrowdLevel)} />
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </>
+          )}
+        </div>
+      </div>
+    </Card>
   )
 }
 

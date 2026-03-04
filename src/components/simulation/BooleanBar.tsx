@@ -48,16 +48,16 @@ export function BooleanBar({
       <svg
         width="100%"
         height={BOOL_BAR_HEIGHT}
-        viewBox={`0 0 ${barWidth} ${BOOL_BAR_HEIGHT}`}
+        viewBox={`-8 0 ${barWidth + 16} ${BOOL_BAR_HEIGHT}`}
         preserveAspectRatio="none"
         className="flex-1"
         data-comfort-bar
         style={{ pointerEvents: 'none' }}
       >
         <rect
-          x={0}
+          x={-8}
           y={BOOL_BAR_HEIGHT / 2 - 0.5}
-          width={barWidth}
+          width={barWidth + 16}
           height={1}
           fill="var(--border)"
         />

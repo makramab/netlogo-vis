@@ -66,7 +66,7 @@ Browser → TanStack Router (client-side only)
 | `AgentOverlay.tsx` | SVG overlay — agent circle (colored by stress), patch hover/click hit detection | Done |
 | `PlaybackControls.tsx` | shadcn Button + Slider — play/pause, step, reset, speed, scrub | Done |
 | `StressChart.tsx` | Recharts LineChart in PanelCard — stress timeline, playhead, click-to-seek | Done |
-| `PatchInspector.tsx` | PanelCard showing patch coords, landuse, comfort levels, crossing attrs | Done |
+| `PatchInspector.tsx` | Always-mounted Card with animated expand/collapse (grid-template-rows transitions), shows patch coords, landuse, comfort levels, crossing attrs | Done |
 | `PanelCard.tsx` | Shared Card+Header+Title+Content wrapper + `InfoRow` key-value display | Done |
 | `ComfortTimeline.tsx` | Config, tooltip, main layout — delegates bars to ComfortBar/BooleanBar | Done |
 | `ComfortBar.tsx` | Single comfort blob bar (SVG, Catmull-Rom spline via svg-utils) | Done |
@@ -224,6 +224,14 @@ Browser → TanStack Router (client-side only)
 ### 2026-03-04 — Stress Chart Tooltip Fix
 
 - Added `labelFormatter` to Recharts Tooltip to prefix tick number with "Tick", matching comfort timeline tooltip
+
+### 2026-03-04 — PatchInspector Animated Transitions + Scrub/Comfort Bar Alignment
+
+- **PatchInspector animated expand/collapse:** Replaced hard conditional swap (null↔data) with always-mounted Card using CSS `grid-template-rows: 0fr/1fr` transitions. Three smooth animations: placeholder↔details swap, extra detail rows expand/collapse, content fade in/out. Uses `useRef` to preserve last patch during shrink-out animation. No new dependencies — pure CSS transitions (200ms).
+- **Scrub bar ↔ comfort bar alignment:** Matched horizontal alignment between PlaybackControls scrub bar and ComfortTimeline comfort bars so tick positions are 1:1.
+  - PlaybackControls: replaced left/right tick labels with single `{tick}/{maxTick}` label using same `w-[60px] sm:w-[70px]` spacer as comfort bar labels. Removed right-side maxTick label.
+  - ComfortBar/BooleanBar: added 8px virtual padding on each side via `viewBox` offset (`-8 0 ${barWidth+16} ${height}`) to match Radix Slider thumb inset. Centerlines extended to full viewBox width.
+  - useComfortTimeline: mouse-to-tick calculation adjusted to account for viewBox inset fraction.
 
 ### 2026-03-04 — CLAUDE.md Compliance Refactor (Round 3)
 

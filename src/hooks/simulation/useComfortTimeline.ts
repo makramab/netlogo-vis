@@ -38,7 +38,10 @@ export function useComfortTimeline({ maxTick, onSeek }: UseComfortTimelineOption
       if (!firstSvg) return null
 
       const rect = firstSvg.getBoundingClientRect()
-      const ratio = (e.clientX - rect.left) / rect.width
+      // Account for viewBox padding (8px virtual inset on each side)
+      const insetFraction = 8 / (barWidth + 16)
+      const rawRatio = (e.clientX - rect.left) / rect.width
+      const ratio = (rawRatio - insetFraction) / (1 - 2 * insetFraction)
       if (ratio < 0 || ratio > 1) return null
       return Math.round(ratio * maxTick)
     },

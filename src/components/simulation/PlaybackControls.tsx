@@ -36,10 +36,10 @@ export function PlaybackControls({
 }: PlaybackControlsProps) {
   return (
     <Card className="p-3 md:p-4 gap-3">
-      {/* Scrub bar */}
+      {/* Scrub bar — left spacer matches comfort bar labels for alignment */}
       <div className="flex items-center gap-2">
-        <span className="text-xs font-mono min-w-[2.5rem] sm:min-w-[3rem] text-right text-muted-foreground">
-          {tick}
+        <span className="text-xs font-mono w-[60px] sm:w-[70px] shrink-0 text-right text-muted-foreground">
+          {tick}/{maxTick}
         </span>
         <Slider
           min={0}
@@ -48,9 +48,6 @@ export function PlaybackControls({
           onValueChange={([v]) => onScrub(v)}
           className="flex-1"
         />
-        <span className="text-xs font-mono min-w-[2.5rem] sm:min-w-[3rem] text-muted-foreground">
-          {maxTick}
-        </span>
       </div>
 
       {/* Controls row */}
