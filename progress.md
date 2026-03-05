@@ -7,7 +7,7 @@
 
 ## Current State
 
-**Status:** Core simulation engine complete, UI migrated to shadcn/ui components, building shadow update applied, comfort timeline bars added, visited path coloring added, persistent sidebar with theme toggle. CLAUDE.md compliance refactor applied (4 rounds).
+**Status:** Core simulation engine complete, UI migrated to shadcn/ui components, building shadow update applied, comfort timeline bars added, visited path coloring added, persistent sidebar with theme toggle. CLAUDE.md compliance refactor applied (4 rounds). Skip ±10 tick buttons with auto-pause.
 **Last verified:** `bun run test` (8/8 pass), `bun run build` (success)
 
 ---
@@ -65,7 +65,7 @@ Browser → TanStack Router (client-side only)
 | `SimulationPage.tsx` | Main layout composer — grid, controls, chart, inspector, agent info | Done |
 | `GridCanvas.tsx` | Canvas element, draws 61x51 grid, visited path coloring, resizeKey-driven redraws | Done |
 | `AgentOverlay.tsx` | SVG overlay — agent circle (colored by stress), patch hover/click hit detection | Done |
-| `PlaybackControls.tsx` | shadcn Button + Slider — play/pause, step, reset, speed, scrub | Done |
+| `PlaybackControls.tsx` | shadcn Button + Slider — play/pause, skip ±10 (auto-pause), reset, speed, scrub | Done |
 | `StressChart.tsx` | Recharts LineChart in PanelCard — stress timeline, playhead, click-to-seek | Done |
 | `PatchInspector.tsx` | Always-mounted Card with animated expand/collapse (grid-template-rows transitions), shows patch coords, landuse, comfort levels, crossing attrs | Done |
 | `PanelCard.tsx` | Shared Card+Header+Title+Content wrapper + `InfoRow` key-value display | Done |
@@ -125,6 +125,13 @@ Browser → TanStack Router (client-side only)
 ---
 
 ## Changelog
+
+### 2026-03-04 — Skip ±10 Tick Buttons with Auto-Pause
+
+- **Replaced single-step (±1)** with skip ±10 on SkipBack/SkipForward buttons, clamped to `[0, maxTick]`
+- **Auto-pause on skip:** Both skip buttons always pause playback via dedicated `pause` callback in `usePlayback`
+- **Removed `onStepForward`/`onStepBackward` props** from `PlaybackControls`; removed unused `stepBackward` destructuring from `SimulationPage`
+- **Files changed:** `usePlayback.ts` (+`pause` callback), `PlaybackControls.tsx` (skip logic), `SimulationPage.tsx` (wiring cleanup)
 
 ### 2026-03-04 — Initial Implementation
 
@@ -286,6 +293,63 @@ Browser → TanStack Router (client-side only)
 - [ ] **New stress decision branches** — If the comfort or perceived-safety logic is extended (new questions, new thresholds), update `stress.ts`.
 
 - [ ] **New landuse types** — If new zones are added: update `Landuse` union, `CROSSING_LANDUSES` if road-type, `applyLanduseZones()`, `applyLanduseDefaults()`, `getColorForPatch()`.
+
+### Renderer Polish — Exploration Paths
+
+> Goal: Make the simulator screen look more polished and professional. Evaluating multiple approaches before committing. Current renderer draws flat solid-color rectangles on HTML Canvas + SVG agent overlay.
+>
+> **Branching pattern:** Each path is explored on its own branch off `main`. Compare results, then merge the winner.
+> - Path 1 → `feat/renderer-canvas-polish`
+> - Path 2 → `feat/renderer-pixijs`
+> - Path 3 → `feat/renderer-deckgl`
+> - Path 4 → `feat/renderer-threejs`
+
+#### Path 1: Polish existing Canvas 2D (Low effort, moderate ceiling)
+
+- [ ] Keep `<canvas>` but improve the drawing pass
+- Rounded corners on road/building patches (clip paths or manual arc drawing)
+- Subtle gradients/shadows — buildings get inner shadow, roads get lighter center stripe
+- Grid lines — faint borders between patches for visual structure
+- Better color palette — softer, map-like colors (muted grays, warm tones, textured greens)
+- Agent glow/trail — radial gradient around agent, fading trail of recent positions
+- Smooth animation — interpolate agent position between ticks via `requestAnimationFrame`
+- **Ceiling:** Clean indie game / polished data viz. Still fundamentally a colored grid.
+- **Status:** Not started
+
+#### Path 2: PixiJS (Medium effort, high ceiling) — Recommended
+
+- [ ] Replace Canvas 2D with [PixiJS](https://pixijs.com/) (GPU-accelerated 2D). React integration via `@pixi/react`.
+- Sprite-based patches — small textures for roads, buildings, parks, sidewalks instead of flat fills
+- GPU filters — bloom, drop shadow, blur natively
+- Smooth zoom/pan — built-in camera with easing
+- Agent animation — sprite sheets, particle trail effects, smooth interpolation
+- Post-processing — vignette, color grading (warmer in parks, cooler in shadows)
+- **Ceiling:** Polished simulation game aesthetic (Mini Metro / Mini Motorways). Very high visual quality.
+- **Tradeoff:** New dependency (~200KB), learning curve, but 2D mental model stays the same.
+- **Status:** Not started
+
+#### Path 3: Deck.gl / Map overlay (Medium effort, very polished for geo data)
+
+- [ ] Use [Deck.gl](https://deck.gl/) to render grid as geospatial layer, optionally on real Manhattan map tiles
+- Grid patches → `GridCellLayer` with map projection
+- Agent → `IconLayer` or `ScatterplotLayer`
+- Built-in smooth transitions, picking (hover/click), camera controls
+- Could overlay on Mapbox/MapLibre for real street context
+- **Ceiling:** Professional urban planning tool. Impressive if Manhattan context matters visually.
+- **Tradeoff:** Heavier dependency, overkill without real-world map context. NetLogo 61×51 coords need mapping to real-world coords.
+- **Status:** Not started
+
+#### Path 4: Three.js 2D / Isometric (High effort, highest ceiling)
+
+- [ ] Use Three.js with orthographic camera for 2.5D or isometric look
+- Patches as textured planes with slight elevation (buildings taller than roads)
+- Real-time lighting/shadows matching `highBuildingShadow` data
+- Agent as 3D model or animated sprite
+- Camera transitions, depth of field
+- **Ceiling:** SimCity / Cities Skylines lite. Stunning but significant effort.
+- **Status:** Not started
+
+---
 
 ### UI improvements
 
