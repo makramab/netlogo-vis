@@ -28,13 +28,14 @@ export function useSimulation() {
     [simulation],
   )
 
-  // Set of patch coordinate keys the agent has visited up to the current tick
+  // Map of patch coordinate keys → tick of first visit (enables gradient fade)
   const visitedPatches = useMemo(() => {
-    const set = new Set<string>()
+    const map = new Map<string, number>()
     for (let i = 0; i <= tick; i++) {
-      set.add(agentPositionKeys[i]!)
+      const key = agentPositionKeys[i]!
+      if (!map.has(key)) map.set(key, i)
     }
-    return set
+    return map
   }, [agentPositionKeys, tick])
 
   const comfortHistory = useMemo(

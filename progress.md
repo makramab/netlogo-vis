@@ -7,7 +7,7 @@
 
 ## Current State
 
-**Status:** Core simulation engine complete, UI migrated to shadcn/ui components, building shadow update applied, comfort timeline bars added, visited path coloring added, persistent sidebar with theme toggle. CLAUDE.md compliance refactor applied (4 rounds). Skip ±10 tick buttons with auto-pause.
+**Status:** Deck.gl + MapLibre renderer on real Manhattan map tiles. Simulation grid removed — now using real-world geo-coordinates for route and agent. Route traced from OSM intersection data (W 3rd & LaGuardia → Mercer → E 8th → University Pl → Washington Sq South). Agent walks 200-tick route with lerp animation + trail. View controls: zoom, pitch, rotate. Old NetLogo grid engine retained but not rendered (available for future mapping).
 **Last verified:** `bun run test` (8/8 pass), `bun run build` (success)
 
 ---
@@ -16,14 +16,14 @@
 
 ```
 Browser → TanStack Router (client-side only)
-  → Simulation Engine (pure TypeScript, pre-computed at mount)
-  → Canvas (grid) + SVG (agent overlay) renderer
-  → Recharts (stress chart)
+  → Route Simulation (geo-coordinate waypoints, 200 ticks)
+  → Deck.gl + MapLibre renderer (real Manhattan map tiles)
   → Playback controls (scrub, step, play/pause, speed)
 ```
 
-- **Pre-computed simulation:** ~238 ticks computed once via `computeFullSimulation()`. Playback = array index. Step backward and scrubbing are free.
-- **Canvas + SVG layering:** Canvas draws 61x51 colored rectangles. SVG overlays agent marker + handles mouse events.
+- **Route-based simulation:** 6 waypoints from OSM intersection data, 200 ticks distributed proportionally to segment distance. Agent position interpolated along real streets.
+- **Deck.gl + MapLibre rendering:** Route path (PathLayer), waypoint markers + labels, agent with lerp animation + fading trail. CartoCDN free tiles (Dark Matter / Positron), no API key needed.
+- **View controls:** Zoom in/out, pitch up/down, rotate, reset. Right-click drag for pitch/rotate.
 - **Dark theme default** with light toggle via shadcn CSS variables.
 - **UI components:** shadcn/ui primitives (Button, Card, Slider, Sheet) + Tailwind theme classes. No custom CSS variables for colors — uses shadcn tokens (`--background`, `--card`, `--border`, etc.).
 
@@ -45,14 +45,19 @@ Browser → TanStack Router (client-side only)
 | `engine.ts` | `createInitialGrid()`, `createInitialAgent()`, `computeFullSimulation()` | ~75 | Done |
 | `environment-constants.ts` | Shared `sidewalkClear` and `crossingClear` patch presets | ~15 | Done |
 | `engine.test.ts` | 8 tests: grid structure, path, landuse, env data, full sim run, stress history | ~70 | Done |
+| `geo-coords.ts` | Affine transform NetLogo ↔ lat/lng (fitted to WSP OSM boundary), `initialViewState()` | ~85 | Done |
+| `patch-colors.ts` | Renderer-agnostic patch color helpers: `getPatchColorHex`, `isBuilding`, `getBuildingExtrusion`, `hexToRgba` | ~75 | Done |
+| `route-geo.ts` | Real-world route waypoints from OSM intersections, `ROUTE_PATH` polyline | ~25 | Done |
 
 ### Hooks (`src/hooks/simulation/`)
 
 | File | Purpose | Status |
 |------|---------|--------|
-| `useSimulation.ts` | Pre-computed sim via `useMemo`, tick state, derived agent/grid/stressHistory/comfortHistory/visitedPatches | Done |
+| `useSimulation.ts` | Pre-computed NetLogo sim (retained, not currently rendered) | Done |
+| `useRouteSimulation.ts` | Route-based simulation: 200 ticks along 6 OSM waypoints, proportional interpolation | Done |
 | `usePlayback.ts` | `setInterval`-based animation, speed slider (1-30 tps), auto-pause at end | Done |
-| `useGridRenderer.ts` | Canvas resize observer, cell size calc, zoom/pan state, coordinate transforms | Done |
+| `useDeckLayers.ts` | Builds Deck.gl layer array: route path, waypoints, labels, agent trail, agent marker | Done |
+| ~~`useGridRenderer.ts`~~ | _(Deleted — replaced by Deck.gl controller)_ | Removed |
 | `useTheme.ts` | `useTheme()` read-write (Sidebar), `useIsDark()` read-only (anywhere), synced via custom event | Done |
 | `useComfortTimeline.ts` | Hover/tooltip state, dynamic barWidth via ResizeObserver, mouse event handlers | Done |
 | `useBarMetrics.ts` | Shared bar calculations: maxTick, progressX, hoverX (used by ComfortBar + BooleanBar) | Done |
@@ -62,9 +67,10 @@ Browser → TanStack Router (client-side only)
 
 | File | Purpose | Status |
 |------|---------|--------|
-| `SimulationPage.tsx` | Main layout composer — grid, controls, chart, inspector, agent info | Done |
-| `GridCanvas.tsx` | Canvas element, draws 61x51 grid, visited path coloring, resizeKey-driven redraws | Done |
-| `AgentOverlay.tsx` | SVG overlay — agent circle (colored by stress), patch hover/click hit detection | Done |
+| `SimulationPage.tsx` | Main layout composer — DeckGrid, playback controls, agent info panel | Done |
+| `DeckGrid.tsx` | Deck.gl + MapLibre renderer — route path, agent lerp animation, trail, zoom/pitch/rotate controls | Done |
+| ~~`GridCanvas.tsx`~~ | _(Deleted — replaced by DeckGrid)_ | Removed |
+| ~~`AgentOverlay.tsx`~~ | _(Deleted — replaced by DeckGrid)_ | Removed |
 | `PlaybackControls.tsx` | shadcn Button + Slider — play/pause, skip ±10 (auto-pause), reset, speed, scrub | Done |
 | `StressChart.tsx` | Recharts LineChart in PanelCard — stress timeline, playhead, click-to-seek | Done |
 | `PatchInspector.tsx` | Always-mounted Card with animated expand/collapse (grid-template-rows transitions), shows patch coords, landuse, comfort levels, crossing attrs | Done |
@@ -91,7 +97,7 @@ Browser → TanStack Router (client-side only)
 | `tsconfig.json` | Path alias `@/*` → `#/*` | Done |
 | `styles.css` | shadcn theme variables (dark/light) + simulation-specific vars (`--chart-accent`, `--stress-*`) | Done |
 | `vitest.config.ts` | Isolated test config (avoids TanStack Start plugin conflicts) | Done |
-| `package.json` | Added `recharts@^3.7.0`, `lucide-react`, shadcn deps (`radix-ui`, `class-variance-authority`, `clsx`, `tailwind-merge`) | Done |
+| `package.json` | Added `recharts@^3.7.0`, `lucide-react`, shadcn deps, Deck.gl (`@deck.gl/core`, `@deck.gl/react`, `@deck.gl/layers`, `@deck.gl/mapbox`), `maplibre-gl`, `react-map-gl` | Done |
 | `components.json` | shadcn/ui config (New York style, neutral base) | Done |
 | `lib/svg-utils.ts` | `catmullRomToBezierPath()`, `buildBlobPath()` — pure SVG path utilities | Done |
 
@@ -125,6 +131,20 @@ Browser → TanStack Router (client-side only)
 ---
 
 ## Changelog
+
+### 2026-03-04 — Real-World Route + Geo-Coordinate Renderer
+
+- **Deck.gl + MapLibre renderer** replaces Canvas+SVG, renders on real Manhattan map tiles
+- **Real-world route from OSM:** 6 waypoints traced from actual intersection coordinates (W 3rd & LaGuardia → Mercer → E 8th → University Pl → Washington Sq South)
+- **Affine geo-coordinate transform:** Fitted to WSP OSM boundary (4-corner least-squares, 0.3m error)
+- **Route simulation:** 200 ticks, agent positions interpolated proportionally to segment distance
+- **Agent animation:** Lerp interpolation via requestAnimationFrame with smoothstep easing, 12-position fading trail
+- **View controls:** Zoom in/out, pitch up/down (0–60°), rotate (15° steps), reset. Right-click drag for pitch/rotate.
+- **CartoCDN free tiles:** Dark Matter (dark) ↔ Positron (light), no API key needed
+- **Grid overlay removed:** Old 61x51 grid no longer rendered. SimulationPage simplified to route agent + playback controls + agent info panel.
+- **New files:** `geo-coords.ts`, `patch-colors.ts`, `route-geo.ts`, `useRouteSimulation.ts`, `useDeckLayers.ts`, `DeckGrid.tsx`
+- **Deleted files:** `GridCanvas.tsx`, `AgentOverlay.tsx`, `useGridRenderer.ts`
+- **Dependencies added:** `@deck.gl/core`, `@deck.gl/react`, `@deck.gl/layers`, `@deck.gl/mapbox`, `maplibre-gl`, `react-map-gl`
 
 ### 2026-03-04 — Skip ±10 Tick Buttons with Auto-Pause
 
@@ -328,16 +348,14 @@ Browser → TanStack Router (client-side only)
 - **Tradeoff:** New dependency (~200KB), learning curve, but 2D mental model stays the same.
 - **Status:** Not started
 
-#### Path 3: Deck.gl / Map overlay (Medium effort, very polished for geo data)
+#### Path 3: Deck.gl / Map overlay (Medium effort, very polished for geo data) — IMPLEMENTED
 
-- [ ] Use [Deck.gl](https://deck.gl/) to render grid as geospatial layer, optionally on real Manhattan map tiles
-- Grid patches → `GridCellLayer` with map projection
-- Agent → `IconLayer` or `ScatterplotLayer`
+- [x] Use [Deck.gl](https://deck.gl/) to render grid as geospatial layer on real Manhattan map tiles
+- Grid patches → `PolygonLayer` + `SolidPolygonLayer` (extruded buildings) with geo projection
+- Agent → `ScatterplotLayer` with lerp animation + trail
 - Built-in smooth transitions, picking (hover/click), camera controls
-- Could overlay on Mapbox/MapLibre for real street context
-- **Ceiling:** Professional urban planning tool. Impressive if Manhattan context matters visually.
-- **Tradeoff:** Heavier dependency, overkill without real-world map context. NetLogo 61×51 coords need mapping to real-world coords.
-- **Status:** Not started
+- MapLibre basemap with CartoCDN Dark Matter / Positron tiles
+- **Status:** Done — `feat/renderer-deckgl` branch
 
 #### Path 4: Three.js 2D / Isometric (High effort, highest ceiling)
 

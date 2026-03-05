@@ -1,32 +1,14 @@
-import { useState } from 'react'
-import type { Patch } from '#/lib/simulation/types'
-import { getStressColor } from '#/lib/simulation/types'
-import { useSimulation } from '#/hooks/simulation/useSimulation'
+import { useRouteSimulation } from '#/hooks/simulation/useRouteSimulation'
 import { usePlayback } from '#/hooks/simulation/usePlayback'
 import { useIsDark } from '#/hooks/simulation/useTheme'
-import { useGridRenderer } from '#/hooks/simulation/useGridRenderer'
-import { GridCanvas } from '#/components/simulation/GridCanvas'
-import { AgentOverlay } from '#/components/simulation/AgentOverlay'
+import { DeckGrid } from '#/components/simulation/DeckGrid'
 import { PlaybackControls } from '#/components/simulation/PlaybackControls'
-import { StressChart } from '#/components/simulation/StressChart'
-import { ComfortTimeline } from '#/components/simulation/ComfortTimeline'
-import { PatchInspector } from '#/components/simulation/PatchInspector'
 import { PanelCard, InfoRow } from '#/components/simulation/PanelCard'
 import { Card } from '#/components/ui/card'
+import { ROUTE_WAYPOINTS } from '#/lib/simulation/route-geo'
 
 export function SimulationPage() {
-  const {
-    tick,
-    maxTick,
-    agent,
-    grid,
-    stressHistory,
-    comfortHistory,
-    visitedPatches,
-    goToTick,
-    stepForward,
-    reset,
-  } = useSimulation()
+  const { tick, maxTick, agent, goToTick, stepForward, reset } = useRouteSimulation()
 
   const { isPlaying, speed, setSpeed, togglePlay, pause } = usePlayback({
     tick,
@@ -36,23 +18,9 @@ export function SimulationPage() {
 
   const isDark = useIsDark()
 
-  const {
-    canvasRef,
-    cellSize,
-    zoom,
-    offset,
-    resizeKey,
-    screenToNetlogo,
-    handleWheel,
-    handleMouseDown,
-    handleMouseMove,
-    handleMouseUp,
-  } = useGridRenderer()
-
-  const [hoveredPatch, setHoveredPatch] = useState<Patch | null>(null)
-  const [selectedPatch, setSelectedPatch] = useState<Patch | null>(null)
-
-  const displayPatch = selectedPatch ?? hoveredPatch
+  // Current waypoint label
+  const currentWaypoint = ROUTE_WAYPOINTS[agent.segmentIndex] ?? ROUTE_WAYPOINTS[0]!
+  const nextWaypoint = ROUTE_WAYPOINTS[agent.segmentIndex + 1]
 
   return (
     <div className="min-h-screen p-2 md:p-4 lg:p-6 bg-background">
@@ -61,54 +29,24 @@ export function SimulationPage() {
         <h1 className="text-lg md:text-xl font-bold">
           Manhattan Stress ABM
         </h1>
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-mono px-2 py-1 rounded bg-secondary text-muted-foreground">
-            Tick {tick} / {maxTick}
-          </span>
-          <span
-            className="text-xs font-semibold px-2 py-1 rounded"
-            style={{
-              color: getStressColor(agent.stressLevel),
-              backgroundColor: `color-mix(in oklch, ${getStressColor(agent.stressLevel)} 15%, transparent)`,
-            }}
-          >
-            {agent.stressLevel}
-          </span>
-        </div>
+        <span className="text-xs font-mono px-2 py-1 rounded bg-secondary text-muted-foreground">
+          Tick {tick} / {maxTick}
+        </span>
       </div>
 
       {/* Main layout */}
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-3 md:gap-4">
-        {/* Left: Grid + Controls */}
+        {/* Left: Map + Controls */}
         <div className="flex flex-col gap-3 md:gap-4">
-          {/* Grid container */}
           <Card
             className="relative p-0 gap-0 overflow-hidden"
-            style={{ aspectRatio: '61 / 51', maxHeight: '70vh' }}
+            style={{ aspectRatio: '4 / 3', maxHeight: '70vh' }}
           >
-            <GridCanvas
-              canvasRef={canvasRef}
-              grid={grid}
-              isDark={isDark}
-              cellSize={cellSize}
-              zoom={zoom}
-              offset={offset}
-              visitedPatches={visitedPatches}
-              resizeKey={resizeKey}
-              onWheel={handleWheel}
-              onMouseDown={handleMouseDown}
-              onMouseMove={handleMouseMove}
-              onMouseUp={handleMouseUp}
-            />
-            <AgentOverlay
+            <DeckGrid
               agent={agent}
-              grid={grid}
-              cellSize={cellSize}
-              zoom={zoom}
-              offset={offset}
-              screenToNetlogo={screenToNetlogo}
-              onPatchHover={setHoveredPatch}
-              onPatchClick={setSelectedPatch}
+              tick={tick}
+              isDark={isDark}
+              isPlaying={isPlaying}
             />
           </Card>
 
@@ -123,33 +61,19 @@ export function SimulationPage() {
             onSpeedChange={setSpeed}
             onScrub={goToTick}
           />
-
-          <ComfortTimeline
-            data={comfortHistory}
-            currentTick={tick}
-            onSeek={goToTick}
-          />
         </div>
 
-        {/* Right: Chart + Inspector */}
+        {/* Right: Agent info */}
         <div className="flex flex-col gap-3 md:gap-4">
-          <StressChart
-            data={stressHistory}
-            currentTick={tick}
-            onSeek={goToTick}
-          />
-
-          {/* Agent info card */}
           <PanelCard title="Agent">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1">
-              <InfoRow label="Position" value={`(${agent.x}, ${agent.y})`} />
-              <InfoRow label="Phase" value={String(agent.phase)} />
-              <InfoRow label="Stress" value={`${agent.stressLevel} (${agent.stress})`} />
-              <InfoRow label="Timer" value={String(agent.stressTimer)} />
+            <div className="grid grid-cols-1 gap-y-1">
+              <InfoRow label="Position" value={`${agent.lat.toFixed(6)}, ${agent.lng.toFixed(6)}`} />
+              <InfoRow label="Segment" value={`${agent.segmentIndex + 1} / ${ROUTE_WAYPOINTS.length - 1}`} />
+              <InfoRow label="From" value={currentWaypoint?.streets ?? ''} />
+              <InfoRow label="To" value={nextWaypoint?.streets ?? 'End'} />
+              <InfoRow label="Progress" value={`${Math.round(agent.segmentProgress * 100)}%`} />
             </div>
           </PanelCard>
-
-          <PatchInspector patch={displayPatch} />
         </div>
       </div>
     </div>
