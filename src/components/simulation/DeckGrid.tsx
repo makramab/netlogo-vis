@@ -1,7 +1,8 @@
 import { useState, useCallback, useRef, useEffect } from 'react'
-import { Map } from 'react-map-gl/maplibre'
+import { Map, type MapRef } from 'react-map-gl/maplibre'
 import DeckGL from '@deck.gl/react'
 import type { MapViewState } from '@deck.gl/core'
+import type maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 
 import type { RouteAgent } from '#/hooks/simulation/useRouteSimulation'
@@ -26,7 +27,40 @@ function smoothstep(t: number): number {
   return t * t * (3 - 2 * t)
 }
 
+function add3DBuildings(map: maplibregl.Map, isDark: boolean) {
+  if (map.getSource('openfreemap')) return
+
+  map.addSource('openfreemap', {
+    type: 'vector',
+    url: 'https://tiles.openfreemap.org/planet',
+  })
+
+  map.addLayer({
+    id: '3d-buildings',
+    source: 'openfreemap',
+    'source-layer': 'building',
+    type: 'fill-extrusion',
+    minzoom: 15,
+    filter: ['!=', ['get', 'hide_3d'], true],
+    paint: {
+      'fill-extrusion-color': isDark ? '#2a2a2a' : '#d4d4d4',
+      'fill-extrusion-height': [
+        'interpolate', ['linear'], ['zoom'],
+        15, 0,
+        16, ['get', 'render_height'],
+      ],
+      'fill-extrusion-base': [
+        'interpolate', ['linear'], ['zoom'],
+        15, 0,
+        16, ['get', 'render_min_height'],
+      ],
+      'fill-extrusion-opacity': 0.7,
+    },
+  })
+}
+
 export function DeckGrid({ agent, tick, isDark, isPlaying }: DeckGridProps) {
+  const mapRef = useRef<MapRef>(null)
   const [viewState, setViewState] = useState<MapViewState>(initialViewState() as MapViewState)
 
   // Agent lerp animation
@@ -94,6 +128,24 @@ export function DeckGrid({ agent, tick, isDark, isPlaying }: DeckGridProps) {
     trailPositions: trailRef.current,
   })
 
+  // Ref so the persistent styledata listener always reads the current theme
+  const isDarkRef = useRef(isDark)
+  isDarkRef.current = isDark
+
+  // On initial load: add buildings + register styledata listener for style swaps
+  const handleMapLoad = useCallback(() => {
+    const map = mapRef.current?.getMap()
+    if (!map) return
+
+    add3DBuildings(map, isDarkRef.current)
+
+    map.on('styledata', () => {
+      if (!map.getSource('openfreemap')) {
+        add3DBuildings(map, isDarkRef.current)
+      }
+    })
+  }, [])
+
   // Zoom controls
   const handleResetView = useCallback(() => {
     setViewState(initialViewState() as MapViewState)
@@ -133,9 +185,11 @@ export function DeckGrid({ agent, tick, isDark, isPlaying }: DeckGridProps) {
         getTooltip={() => null}
       >
         <Map
+          ref={mapRef}
           mapStyle={isDark ? DARK_STYLE : LIGHT_STYLE}
           reuseMaps
           attributionControl={false}
+          onLoad={handleMapLoad}
         />
       </DeckGL>
 

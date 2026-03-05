@@ -7,7 +7,7 @@
 
 ## Current State
 
-**Status:** Deck.gl + MapLibre renderer on real Manhattan map tiles. Simulation grid removed — now using real-world geo-coordinates for route and agent. Route traced from OSM intersection data (W 3rd & LaGuardia → Mercer → E 8th → University Pl → Washington Sq South). Agent walks 200-tick route with lerp animation + trail. View controls: zoom, pitch, rotate. Old NetLogo grid engine retained but not rendered (available for future mapping).
+**Status:** Deck.gl + MapLibre renderer on real Manhattan map tiles with 3D extruded buildings from OpenFreeMap (OSM data). Simulation grid removed — now using real-world geo-coordinates for route and agent. Route traced from OSM intersection data (W 3rd & LaGuardia → Mercer → E 8th → University Pl → Washington Sq South). Agent walks 200-tick route with lerp animation + trail. View controls: zoom, pitch, rotate. Old NetLogo grid engine retained but not rendered (available for future mapping).
 **Last verified:** `bun run test` (8/8 pass), `bun run build` (success)
 
 ---
@@ -22,7 +22,7 @@ Browser → TanStack Router (client-side only)
 ```
 
 - **Route-based simulation:** 6 waypoints from OSM intersection data, 200 ticks distributed proportionally to segment distance. Agent position interpolated along real streets.
-- **Deck.gl + MapLibre rendering:** Route path (PathLayer), waypoint markers + labels, agent with lerp animation + fading trail. CartoCDN free tiles (Dark Matter / Positron), no API key needed.
+- **Deck.gl + MapLibre rendering:** Route path (PathLayer), waypoint markers + labels, agent with lerp animation + fading trail. CartoCDN free tiles (Dark Matter / Positron), no API key needed. 3D extruded buildings from OpenFreeMap vector tiles (OSM building height data).
 - **View controls:** Zoom in/out, pitch up/down, rotate, reset. Right-click drag for pitch/rotate.
 - **Dark theme default** with light toggle via shadcn CSS variables.
 - **UI components:** shadcn/ui primitives (Button, Card, Slider, Sheet) + Tailwind theme classes. No custom CSS variables for colors — uses shadcn tokens (`--background`, `--card`, `--border`, etc.).
@@ -131,6 +131,15 @@ Browser → TanStack Router (client-side only)
 ---
 
 ## Changelog
+
+### 2026-03-05 — 3D Extruded Buildings via OpenFreeMap
+
+- **3D buildings** added to MapLibre renderer using OpenFreeMap vector tiles (free, OSM-derived building data)
+- **`fill-extrusion` layer:** Buildings extrude from zoom 15→16 using `render_height` / `render_min_height` from OSM
+- **Theme-aware colors:** Dark mode `#2a2a2a`, light mode `#d4d4d4`, 70% opacity
+- **Style swap handling:** Persistent `styledata` listener re-adds buildings after MapLibre wipes custom layers on theme switch. Only adds when source is missing (no flicker).
+- **No new dependencies:** Uses MapLibre's built-in `fill-extrusion` layer type + free OpenFreeMap tiles
+- **Files changed:** `DeckGrid.tsx` (~55 lines added)
 
 ### 2026-03-04 — Real-World Route + Geo-Coordinate Renderer
 
