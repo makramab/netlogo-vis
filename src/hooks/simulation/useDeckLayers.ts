@@ -1,7 +1,8 @@
 import { useMemo } from 'react'
 import { PathLayer, ScatterplotLayer, TextLayer } from '@deck.gl/layers'
-import { ROUTE_PATH, ROUTE_WAYPOINTS } from '#/lib/simulation/route-geo'
-import type { RouteAgent } from '#/hooks/simulation/useRouteSimulation'
+import { ROUTE_WAYPOINTS } from '#/lib/simulation/route-geo'
+import type { RouteAgent, StressSegment } from '#/hooks/simulation/useRouteSimulation'
+import type { StressLevel } from '#/lib/simulation/types'
 
 interface TrailPosition {
   lng: number
@@ -13,25 +14,35 @@ interface UseDeckLayersProps {
   agentPos: [number, number]
   isDark: boolean
   trailPositions: TrailPosition[]
+  stressSegments: StressSegment[]
 }
+
+const STRESS_COLORS: Record<StressLevel, [number, number, number, number]> = {
+  baseline: [0, 150, 255, 220],
+  relief: [34, 197, 94, 220],
+  stress: [239, 68, 68, 220],
+}
+
+const showRouteLabels = import.meta.env.VITE_SHOW_ROUTE_LABELS !== 'false'
 
 export function useDeckLayers({
   agent,
   agentPos,
   isDark,
   trailPositions,
+  stressSegments,
 }: UseDeckLayersProps) {
   return useMemo(() => {
     const layers = []
 
-    // 1. Route path — polyline on streets
+    // 1. Route path — stress-colored segments
     layers.push(
       new PathLayer({
-        id: 'route-path',
-        data: [{ path: ROUTE_PATH }],
+        id: 'route-stress',
+        data: stressSegments,
         getPath: d => d.path,
-        getColor: isDark ? [0, 200, 255, 160] : [0, 120, 200, 180],
-        getWidth: 3,
+        getColor: d => STRESS_COLORS[d.stressLevel],
+        getWidth: 4,
         widthUnits: 'meters' as const,
         pickable: false,
         jointRounded: true,
@@ -39,40 +50,41 @@ export function useDeckLayers({
       }),
     )
 
-    // 2. Route waypoint markers
-    layers.push(
-      new ScatterplotLayer({
-        id: 'route-waypoints',
-        data: ROUTE_WAYPOINTS,
-        getPosition: d => [d.lng, d.lat],
-        getRadius: 5,
-        getFillColor: isDark ? [0, 200, 255, 255] : [0, 120, 200, 255],
-        getLineColor: [255, 255, 255, 255],
-        getLineWidth: 1,
-        stroked: true,
-        radiusUnits: 'meters' as const,
-        lineWidthUnits: 'meters' as const,
-        pickable: false,
-      }),
-    )
+    // 2. Route waypoint markers + labels (toggled via VITE_SHOW_ROUTE_LABELS)
+    if (showRouteLabels) {
+      layers.push(
+        new ScatterplotLayer({
+          id: 'route-waypoints',
+          data: ROUTE_WAYPOINTS,
+          getPosition: d => [d.lng, d.lat],
+          getRadius: 5,
+          getFillColor: isDark ? [0, 200, 255, 255] : [0, 120, 200, 255],
+          getLineColor: [255, 255, 255, 255],
+          getLineWidth: 1,
+          stroked: true,
+          radiusUnits: 'meters' as const,
+          lineWidthUnits: 'meters' as const,
+          pickable: false,
+        }),
+      )
 
-    // 3. Waypoint labels
-    layers.push(
-      new TextLayer({
-        id: 'route-labels',
-        data: ROUTE_WAYPOINTS,
-        getPosition: d => [d.lng, d.lat],
-        getText: d => d.label,
-        getSize: 12,
-        getColor: isDark ? [255, 255, 255, 230] : [30, 30, 30, 230],
-        getAngle: 0,
-        getTextAnchor: 'start',
-        getAlignmentBaseline: 'bottom',
-        getPixelOffset: [8, -8],
-        fontFamily: 'monospace',
-        pickable: false,
-      }),
-    )
+      layers.push(
+        new TextLayer({
+          id: 'route-labels',
+          data: ROUTE_WAYPOINTS,
+          getPosition: d => [d.lng, d.lat],
+          getText: d => d.label,
+          getSize: 12,
+          getColor: isDark ? [255, 255, 255, 230] : [30, 30, 30, 230],
+          getAngle: 0,
+          getTextAnchor: 'start',
+          getAlignmentBaseline: 'bottom',
+          getPixelOffset: [8, -8],
+          fontFamily: 'monospace',
+          pickable: false,
+        }),
+      )
+    }
 
     // 4. Agent trail — fading dots
     if (trailPositions.length > 0) {
@@ -116,5 +128,5 @@ export function useDeckLayers({
     )
 
     return layers
-  }, [agent, agentPos, isDark, trailPositions])
+  }, [agent, agentPos, isDark, trailPositions, stressSegments])
 }

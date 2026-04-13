@@ -3,12 +3,15 @@ import { usePlayback } from '#/hooks/simulation/usePlayback'
 import { useIsDark } from '#/hooks/simulation/useTheme'
 import { DeckGrid } from '#/components/simulation/DeckGrid'
 import { PlaybackControls } from '#/components/simulation/PlaybackControls'
+import { StressChart } from '#/components/simulation/StressChart'
+import { ComfortTimeline } from '#/components/simulation/ComfortTimeline'
 import { PanelCard, InfoRow } from '#/components/simulation/PanelCard'
 import { Card } from '#/components/ui/card'
 import { ROUTE_WAYPOINTS } from '#/lib/simulation/route-geo'
+import { getStressLabel } from '#/lib/simulation/types'
 
 export function SimulationPage() {
-  const { tick, maxTick, agent, goToTick, stepForward, reset } = useRouteSimulation()
+  const { tick, maxTick, agent, abmAgent, stressHistory, stressSegments, comfortHistory, goToTick, stepForward, reset } = useRouteSimulation()
 
   const { isPlaying, speed, setSpeed, togglePlay, pause } = usePlayback({
     tick,
@@ -47,6 +50,7 @@ export function SimulationPage() {
               tick={tick}
               isDark={isDark}
               isPlaying={isPlaying}
+              stressSegments={stressSegments}
             />
           </Card>
 
@@ -61,19 +65,33 @@ export function SimulationPage() {
             onSpeedChange={setSpeed}
             onScrub={goToTick}
           />
+
+          <ComfortTimeline
+            data={comfortHistory}
+            currentTick={tick}
+            onSeek={goToTick}
+          />
         </div>
 
-        {/* Right: Agent info */}
+        {/* Right: Agent info + Charts */}
         <div className="flex flex-col gap-3 md:gap-4">
           <PanelCard title="Agent">
             <div className="grid grid-cols-1 gap-y-1">
-              <InfoRow label="Position" value={`${agent.lat.toFixed(6)}, ${agent.lng.toFixed(6)}`} />
+              <InfoRow label="Position" value={`(${abmAgent.x}, ${abmAgent.y})`} />
+              <InfoRow label="Phase" value={String(abmAgent.phase)} />
+              <InfoRow label="Stress" value={`${getStressLabel(abmAgent.stress)} (${abmAgent.stress})`} />
+              <InfoRow label="Timer" value={String(abmAgent.stressTimer)} />
               <InfoRow label="Segment" value={`${agent.segmentIndex + 1} / ${ROUTE_WAYPOINTS.length - 1}`} />
               <InfoRow label="From" value={currentWaypoint?.streets ?? ''} />
               <InfoRow label="To" value={nextWaypoint?.streets ?? 'End'} />
-              <InfoRow label="Progress" value={`${Math.round(agent.segmentProgress * 100)}%`} />
             </div>
           </PanelCard>
+
+          <StressChart
+            data={stressHistory}
+            currentTick={tick}
+            onSeek={goToTick}
+          />
         </div>
       </div>
     </div>

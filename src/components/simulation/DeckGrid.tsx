@@ -5,7 +5,7 @@ import type { MapViewState } from '@deck.gl/core'
 import type maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 
-import type { RouteAgent } from '#/hooks/simulation/useRouteSimulation'
+import type { RouteAgent, StressSegment } from '#/hooks/simulation/useRouteSimulation'
 import { initialViewState } from '#/lib/simulation/geo-coords'
 import { useDeckLayers } from '#/hooks/simulation/useDeckLayers'
 import { RotateCcw, ZoomIn, ZoomOut, ChevronUp, ChevronDown, RotateCw } from 'lucide-react'
@@ -21,6 +21,7 @@ interface DeckGridProps {
   tick: number
   isDark: boolean
   isPlaying: boolean
+  stressSegments: StressSegment[]
 }
 
 function smoothstep(t: number): number {
@@ -59,7 +60,7 @@ function add3DBuildings(map: maplibregl.Map, isDark: boolean) {
   })
 }
 
-export function DeckGrid({ agent, tick, isDark, isPlaying }: DeckGridProps) {
+export function DeckGrid({ agent, tick, isDark, isPlaying, stressSegments }: DeckGridProps) {
   const mapRef = useRef<MapRef>(null)
   const [viewState, setViewState] = useState<MapViewState>(initialViewState() as MapViewState)
 
@@ -126,6 +127,7 @@ export function DeckGrid({ agent, tick, isDark, isPlaying }: DeckGridProps) {
     agentPos,
     isDark,
     trailPositions: trailRef.current,
+    stressSegments,
   })
 
   // Ref so the persistent styledata listener always reads the current theme
