@@ -1,8 +1,9 @@
 import type { Agent, Patch, SimulationResult, SimulationSnapshot } from '#/lib/simulation/types'
 import { applyLanduseDefaults, applyLanduseZones, createGrid, getPatch } from '#/lib/simulation/grid'
-import { applyPathToGrid, applyRoofOverlay } from '#/lib/simulation/path'
+import { applyPathToGrid } from '#/lib/simulation/path'
 import { applyEnvironmentData } from '#/lib/simulation/environment-data'
 import { applyEnvironmentDataV2 } from '#/lib/simulation/environment-data-v2'
+import { applyNoiseLevels } from '#/lib/simulation/noise-levels'
 import { moveAgent } from '#/lib/simulation/movement'
 import { updateStress } from '#/lib/simulation/stress'
 
@@ -10,23 +11,23 @@ export function createInitialGrid(): Patch[][] {
   const grid = createGrid()
   applyLanduseZones(grid)
   applyPathToGrid(grid)
-  applyRoofOverlay(grid)
   applyLanduseDefaults(grid)
   applyEnvironmentData(grid)
   applyEnvironmentDataV2(grid)
+  applyNoiseLevels(grid)
   return grid
 }
 
 export function createInitialAgent(): Agent {
   return {
-    x: -5,
-    y: -18,
-    heading: 270,
+    x: 1,
+    y: 0,
+    heading: 90,
     phase: 1,
     stress: 1,
     stressLevel: 'baseline',
-    stressTimer: 0,
-    checkFarsideTraffic: 1,
+    cumulativeStress: 0,
+    ticksWalked: 0,
   }
 }
 

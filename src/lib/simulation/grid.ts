@@ -14,6 +14,8 @@ export function createDefaultPatch(x: number, y: number): Patch {
     median: false,
     hasTrafficLight: false,
     complexCrossing: false,
+    noFarsideVisibility: false,
+    parkNarrow: false,
     comfortNoiseLevel: 3,
     comfortSunExposureLevel: 3,
     comfortAirLevel: 3,
@@ -61,54 +63,32 @@ export function setPatchProps(grid: Patch[][], x: number, y: number, props: Part
   if (p) Object.assign(p, props)
 }
 
+/**
+ * Landuse zones — translates manhattan_stress_abm_v2.nlogo's `setup`
+ * (roads + Washington Square Park section).
+ */
 export function applyLanduseZones(grid: Patch[][]) {
-  // Collector roads: x in [11,14] or [-26,-23]
+  // Washington Square Park: x=-14 to -1, y=7 to 12
   setGridRange(grid,
-    (x) => (x >= 11 && x <= 14) || (x >= -26 && x <= -23),
-    { landuse: 'collector road' },
-  )
-
-  // Collector road 2: x in [24,27]
-  setGridRange(grid,
-    (x) => x >= 24 && x <= 27,
-    { landuse: 'collector road 2' },
-  )
-
-  // Local roads
-  setGridRange(grid,
-    (x, y) =>
-      (x >= -1 && x <= 0) ||
-      (y >= 22 && y <= 23) ||
-      (y >= 17 && y <= 18) ||
-      (y >= -12 && y <= -11) ||
-      (y >= -17 && y <= -16) ||
-      (y >= -3 && y <= -2),
-    { landuse: 'local road' },
-  )
-
-  // Local road at y=12-13, x=12-30
-  setGridRange(grid,
-    (x, y) => y >= 12 && y <= 13 && x >= 12 && x <= 30,
-    { landuse: 'local road' },
-  )
-
-  // Local road at y=-7, x=-30 to -18
-  setGridRange(grid,
-    (x, y) => y === -7 && x >= -30 && x <= -18,
-    { landuse: 'local road' },
-  )
-
-  // Local road at x=-13 to -12, y>=-1
-  setGridRange(grid,
-    (x, y) => x >= -13 && x <= -12 && y >= -1,
-    { landuse: 'local road' },
-  )
-
-  // Park
-  setGridRange(grid,
-    (x, y) => x >= -17 && x <= -6 && y >= -9 && y <= -4,
+    (x, y) => x >= -14 && x <= -1 && y >= 7 && y <= 12,
     { landuse: 'park' },
   )
+
+  // ----- ROADS (E-W streets) -----
+  setGridRange(grid, (_x, y) => y === 1, { landuse: 'local road' })   // W 3rd St
+  setGridRange(grid, (_x, y) => y === 6, { landuse: 'local road' })   // W 4th St
+  setGridRange(grid, (x, y) => y === 13 && x <= 12, { landuse: 'local road' }) // Waverly Pl / WSP North
+  setGridRange(grid, (x, y) => y === 10 && x >= 2 && x <= 7, { landuse: 'local road' }) // Washington Pl (Greene)
+  setGridRange(grid, (_x, y) => y === 17, { landuse: 'local road' })  // E 8th St
+  setGridRange(grid, (_x, y) => y === 22, { landuse: 'local road' })  // W 9th St
+
+  // ----- ROADS (N-S avenues) -----
+  setGridRange(grid, (x, y) => x === 4 && y >= 6, { landuse: 'local road' })   // Greene St
+  setGridRange(grid, (x, y) => x === 7 && y <= 17, { landuse: 'local road' })  // Mercer St
+  setGridRange(grid, (x) => x === 12, { landuse: 'collector road' })          // Broadway
+  setGridRange(grid, (x) => x === 18, { landuse: 'collector road' })          // Lafayette St
+  setGridRange(grid, (x) => x === -8, { landuse: 'local road' })              // 5th Ave
+  setGridRange(grid, (x) => x === -23, { landuse: 'collector road' })         // 6th Ave
 }
 
 export function applyLanduseDefaults(grid: Patch[][]) {

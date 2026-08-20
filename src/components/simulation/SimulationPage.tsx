@@ -9,6 +9,12 @@ import { PanelCard, InfoRow } from '#/components/simulation/PanelCard'
 import { Card } from '#/components/ui/card'
 import { ROUTE_WAYPOINTS } from '#/lib/simulation/route-geo'
 import { getStressLabel } from '#/lib/simulation/types'
+import { CALIBRATED_PARAMS } from '#/lib/simulation/calibrated-params'
+
+function currentFatigue(ticksWalked: number, cumulativeStress: number): number {
+  if (ticksWalked <= 20) return 0
+  return Math.max(0, Math.min(CALIBRATED_PARAMS.fatigueCap, cumulativeStress / (ticksWalked * 10)))
+}
 
 export function SimulationPage() {
   const { tick, maxTick, agent, abmAgent, stressHistory, stressSegments, comfortHistory, goToTick, stepForward, reset } = useRouteSimulation()
@@ -79,8 +85,8 @@ export function SimulationPage() {
             <div className="grid grid-cols-1 gap-y-1">
               <InfoRow label="Position" value={`(${abmAgent.x}, ${abmAgent.y})`} />
               <InfoRow label="Phase" value={String(abmAgent.phase)} />
-              <InfoRow label="Stress" value={`${getStressLabel(abmAgent.stress)} (${abmAgent.stress})`} />
-              <InfoRow label="Timer" value={String(abmAgent.stressTimer)} />
+              <InfoRow label="Stress" value={`${getStressLabel(abmAgent.stress)} (${abmAgent.stress.toFixed(2)})`} />
+              <InfoRow label="Fatigue" value={currentFatigue(abmAgent.ticksWalked, abmAgent.cumulativeStress).toFixed(3)} />
               <InfoRow label="Segment" value={`${agent.segmentIndex + 1} / ${ROUTE_WAYPOINTS.length - 1}`} />
               <InfoRow label="From" value={currentWaypoint?.streets ?? ''} />
               <InfoRow label="To" value={nextWaypoint?.streets ?? 'End'} />

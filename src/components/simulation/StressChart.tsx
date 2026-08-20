@@ -10,6 +10,7 @@ import {
 } from 'recharts'
 import type { StressLevel } from '#/lib/simulation/types'
 import { getStressLabel } from '#/lib/simulation/types'
+import { RELIEF_THRESHOLD, STRESS_THRESHOLD } from '#/lib/simulation/calibrated-params'
 import { PanelCard } from '#/components/simulation/PanelCard'
 
 interface StressDataPoint {
@@ -61,12 +62,24 @@ export function StressChart({ data, currentTick, onSeek }: StressChartProps) {
             formatter={(value: number) => getStressLabel(value)}
           />
           <Line
-            type="stepAfter"
+            type="monotone"
             dataKey="stress"
             stroke="var(--chart-accent)"
             strokeWidth={2}
             dot={false}
             isAnimationActive={false}
+          />
+          <ReferenceLine
+            y={STRESS_THRESHOLD}
+            stroke="var(--stress-high)"
+            strokeWidth={1}
+            strokeDasharray="2 2"
+          />
+          <ReferenceLine
+            y={RELIEF_THRESHOLD}
+            stroke="var(--stress-relief)"
+            strokeWidth={1}
+            strokeDasharray="2 2"
           />
           <ReferenceLine
             x={currentTick}

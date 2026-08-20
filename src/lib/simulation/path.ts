@@ -6,23 +6,25 @@ interface PathSegment {
   yRange: [number, number]
 }
 
-// 15 path segments matching the NetLogo route exactly
+// 15 path segments — translates manhattan_stress_abm_v2.nlogo's `setup`
+// path layout exactly (V1 phases 1-7, V2 phases 1-8).
 const PATH_SEGMENTS: PathSegment[] = [
-  { xRange: [-5, 23], yRange: [-18, -18] },   // Phase 1: right along bottom
-  { xRange: [23, 23], yRange: [-18, 11] },     // Phase 2: up
-  { xRange: [23, 28], yRange: [11, 11] },      // Phase 3: right
-  { xRange: [28, 28], yRange: [11, 19] },      // Phase 4: up
-  { xRange: [1, 28], yRange: [19, 19] },       // Phase 5: left (stored min,max)
-  { xRange: [1, 1], yRange: [-13, 19] },       // Phase 6: down
-  { xRange: [-9, 1], yRange: [-13, -13] },     // Phase 7: left
-  { xRange: [-9, -9], yRange: [-13, -4] },     // Phase 8: up
-  { xRange: [-9, -2], yRange: [-4, -4] },      // Phase 9: right
-  { xRange: [-2, -2], yRange: [-4, 8] },       // Phase 10: up
-  { xRange: [-11, -2], yRange: [8, 8] },       // Phase 11: left
-  { xRange: [-11, -11], yRange: [8, 24] },     // Phase 12: up
-  { xRange: [-22, -11], yRange: [24, 24] },    // Phase 13: left
-  { xRange: [-22, -22], yRange: [-10, 24] },   // Phase 14: down
-  { xRange: [-22, -11], yRange: [-10, -10] },  // Phase 15: right (final)
+  { xRange: [1, 17], yRange: [0, 0] },     // V1 Phase 1: E on W 3rd
+  { xRange: [17, 17], yRange: [1, 16] },   // V1 Phase 2: N on Lafayette
+  { xRange: [18, 21], yRange: [16, 16] },  // V1 Phase 3: E cross Lafayette
+  { xRange: [21, 21], yRange: [17, 18] },  // V1 Phase 4: N short
+  { xRange: [5, 20], yRange: [18, 18] },   // V1 Phase 5: W on E 8th/9th
+  { xRange: [5, 5], yRange: [5, 17] },     // V1 Phase 6: S on Greene
+  { xRange: [1, 4], yRange: [5, 5] },      // V1 Phase 7: W on W 4th
+
+  { xRange: [-3, -3], yRange: [7, 12] },   // V2 Phase 1: N through WSP
+  { xRange: [-2, -1], yRange: [12, 12] },  // V2 Phase 2: E short jog
+  { xRange: [-1, -1], yRange: [13, 15] },  // V2 Phase 3: N Washington Mews
+  { xRange: [-7, -2], yRange: [15, 15] },  // V2 Phase 4: W short
+  { xRange: [-7, -7], yRange: [16, 23] },  // V2 Phase 5: N on 5th Ave
+  { xRange: [-22, -8], yRange: [23, 23] }, // V2 Phase 6: W to 6th Ave
+  { xRange: [-22, -22], yRange: [7, 22] }, // V2 Phase 7: S on 6th Ave
+  { xRange: [-21, -3], yRange: [7, 7] },   // V2 Phase 8: E back to start
 ]
 
 export function getPathPatches(): Array<{ x: number; y: number }> {
@@ -49,26 +51,5 @@ export function applyPathToGrid(grid: Patch[][]) {
   for (const { x, y } of pathPatches) {
     const patch = getPatch(grid, x, y)
     if (patch) patch.isPath = true
-  }
-}
-
-// Roof overlay: specific patches that are roof landuse on the path
-const ROOF_SEGMENTS: PathSegment[] = [
-  { xRange: [15, 18], yRange: [-18, -18] },
-  { xRange: [-20, -12], yRange: [24, 24] },
-]
-
-export function applyRoofOverlay(grid: Patch[][]) {
-  for (const seg of ROOF_SEGMENTS) {
-    for (let x = seg.xRange[0]; x <= seg.xRange[1]; x++) {
-      for (let y = seg.yRange[0]; y <= seg.yRange[1]; y++) {
-        const patch = getPatch(grid, x, y)
-        if (patch) {
-          patch.landuse = 'roof'
-          // Roof landuse sets sun exposure to 1
-          patch.comfortSunExposureLevel = 1
-        }
-      }
-    }
   }
 }

@@ -1,91 +1,79 @@
-import type { Agent, Patch, StressLevel } from '#/lib/simulation/types'
+import type { Agent, Patch } from '#/lib/simulation/types'
 import { CROSSING_LANDUSES } from '#/lib/simulation/types'
+import { CALIBRATED_PARAMS, RELIEF_THRESHOLD, STRESS_THRESHOLD } from '#/lib/simulation/calibrated-params'
+
+const P = CALIBRATED_PARAMS
 
 function isAtCrossing(patch: Patch): boolean {
   return CROSSING_LANDUSES.includes(patch.landuse)
 }
 
 /**
- * Perceived safety decision tree for crossings (Q1-Q7).
+ * Crossing risk score (paper §2.3.7, submodel 1; matches
+ * manhattan_stress_abm_v2.nlogo's `crossing-risk-score`).
+ * Weighted sum of infrastructure risk factors, dampened by building shadow,
+ * clamped to [1.0, 2.0] where 1.0 = no added risk.
  */
-function perceivedSafetyState(agent: Agent, patch: Patch): StressLevel {
-  // Q1: High traffic?
-  if (!patch.highTraffic) return 'baseline'
+function crossingRiskScore(patch: Patch): number {
+  let risk = 0
+  if (patch.highTraffic) risk += P.wTraffic
+  if (patch.noFarsideVisibility) risk += P.wVisibility
+  if (!patch.hasTrafficLight) risk += P.wNoSignal
+  if (patch.bigRoad) risk += P.wBigRoad
+  if (patch.bigRoad && !patch.median) risk += P.wNoMedian
+  if (patch.complexCrossing) risk += P.wComplex
+  if (patch.comfortNoiseLevel > 2) risk += P.wNoise * ((patch.comfortNoiseLevel - 2) / 3)
 
-  // Q2: Check far side?
-  if (agent.checkFarsideTraffic === 0) return 'stress'
+  if (patch.highBuildingShadow) risk *= P.shadowDampen
 
-  // Q3: Traffic light?
-  if (!patch.hasTrafficLight) return 'stress'
-
-  // Q4: Big road?
-  if (!patch.bigRoad) return 'baseline'
-
-  // Q5: High building shadow? (>=60% coverage provides safety)
-  if (patch.highBuildingShadow) return 'baseline'
-
-  // Q6: Median?
-  if (!patch.median) return 'stress'
-
-  // Q7: Complex crossing?
-  if (patch.complexCrossing) return 'stress'
-
-  return 'baseline'
+  return Math.max(1, Math.min(2, 1 + risk))
 }
 
 /**
- * Comfort state decision tree for sidewalks/parks.
+ * Sidewalk discomfort score (paper §2.3.7, submodel 2; matches
+ * manhattan_stress_abm_v2.nlogo's `comfort-discomfort-score`).
+ * Air/crowd/noise only contribute above a baseline threshold of 2; full
+ * shade (sun exposure <= 1) subtracts relief, with an extra bonus in parks.
+ * Clamped to [0.0, 2.0].
  */
-function comfortState(patch: Patch): StressLevel {
-  if (patch.comfortAirLevel >= 4) return 'stress'
-  if (patch.comfortNoiseLevel >= 4) return 'stress'
-  if (patch.comfortCrowdLevel >= 4) return 'stress'
-  if (patch.comfortSunExposureLevel <= 1) return 'relief'
-  return 'baseline'
+function sidewalkDiscomfortScore(patch: Patch): number {
+  let discomfort = 1
+  if (patch.comfortAirLevel > 2) discomfort += P.wAir * ((patch.comfortAirLevel - 2) / 3)
+  if (patch.comfortCrowdLevel > 2) discomfort += P.wCrowd * ((patch.comfortCrowdLevel - 2) / 3)
+  if (patch.comfortNoiseLevel > 2) discomfort += P.wNoise * ((patch.comfortNoiseLevel - 2) / 3)
+  if (patch.comfortSunExposureLevel <= 1) discomfort += P.wSunRelief
+  if (patch.parkNarrow && patch.comfortSunExposureLevel < 5) discomfort += P.wSunRelief
+
+  return Math.max(0, Math.min(2, discomfort))
 }
 
 /**
- * Update agent stress based on current patch.
- * Mutates agent in place.
+ * Update agent stress based on current patch, following the paper's stress
+ * dynamics (§2.3.7, submodel 3; matches `update-stress-weighted`): stress is
+ * pulled toward an environmental target (crossing risk or sidewalk
+ * discomfort, plus a fatigue term) with inertia — rising faster than it
+ * falls, and amplified across sharp environmental transitions (the "contrast
+ * effect"). Mutates agent in place.
  */
 export function updateStress(agent: Agent, patch: Patch) {
-  // Auto-update check-farside-traffic based on video data
-  // Crossing 9 (x=1, y=17-18) and Crossing 10 (x=1, y=12-13): clear_visibility=False
-  if (
-    (agent.x === 1 && agent.y >= 17 && agent.y <= 18) ||
-    (agent.x === 1 && agent.y >= 12 && agent.y <= 13)
-  ) {
-    agent.checkFarsideTraffic = 0
-  } else {
-    agent.checkFarsideTraffic = 1
+  const envScore = isAtCrossing(patch) ? crossingRiskScore(patch) : sidewalkDiscomfortScore(patch)
+
+  let fatigue = 0
+  if (agent.ticksWalked > 20) {
+    fatigue = Math.max(0, Math.min(P.fatigueCap, agent.cumulativeStress / (agent.ticksWalked * 10)))
   }
+  const target = Math.max(0, Math.min(2, envScore + fatigue))
 
-  // Determine environment state
-  const state: StressLevel = isAtCrossing(patch)
-    ? perceivedSafetyState(agent, patch)
-    : comfortState(patch)
+  const gap = Math.abs(target - agent.stress)
+  const contrastMultiplier = 1 + P.contrastStrength * gap
+  const rate = target > agent.stress ? P.buildupRate : P.decayRate
+  agent.stress += (target - agent.stress) * rate * contrastMultiplier
+  agent.stress = Math.max(0, Math.min(2, agent.stress))
 
-  // Count down hold timer
-  if (agent.stressTimer > 0) {
-    agent.stressTimer--
-  }
+  agent.cumulativeStress += agent.stress - 1
+  agent.ticksWalked += 1
 
-  // Map state to numeric target
-  const targetStress = state === 'stress' ? 2 : state === 'relief' ? 0 : 1
-
-  if (targetStress === 1) {
-    // Baseline: only return to baseline once hold timer expires
-    if (agent.stressTimer === 0 && agent.stress !== 1) {
-      agent.stress = 1
-    }
-  } else {
-    // Stress or relief: apply immediately, refresh hold timer
-    agent.stress = targetStress
-    agent.stressTimer = 3
-  }
-
-  // Update label
-  if (agent.stress === 2) agent.stressLevel = 'stress'
-  else if (agent.stress === 1) agent.stressLevel = 'baseline'
-  else agent.stressLevel = 'relief'
+  if (agent.stress >= STRESS_THRESHOLD) agent.stressLevel = 'stress'
+  else if (agent.stress <= RELIEF_THRESHOLD) agent.stressLevel = 'relief'
+  else agent.stressLevel = 'baseline'
 }

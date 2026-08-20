@@ -3,176 +3,121 @@ import { setGridRange, setPatchProps } from '#/lib/simulation/grid'
 import { sidewalkClear, crossingClear } from '#/lib/simulation/environment-constants'
 
 /**
- * Translates NetLogo `setup-environment-from-data-v2` (phases 8-15).
- * 11 sidewalks + 8 crossings from video 2 analysis.
+ * Translates manhattan_stress_abm_v2.nlogo's `setup-environment-from-data-v2`
+ * (V2 loop, phases 9-16). Video 2 analysis, through Washington Square Park,
+ * University Pl, Washington Mews, 5th Ave, W 9th St, and 6th Ave.
  */
 export function applyEnvironmentDataV2(grid: Patch[][]) {
-  // V2 SIDEWALK 1: park area (-9,-9)→(-9,-4)→(-2,-4)
+  // V2 SIDEWALK 1: x=-3, y=7 to 12 — narrow park path
   setGridRange(grid,
-    (x, y) => (x === -9 && y >= -9 && y <= -4) || (y === -4 && x >= -8 && x <= -2),
-    { ...sidewalkClear, comfortSunExposureLevel: 3, comfortAirLevel: 1, comfortCrowdLevel: 2 },
+    (x, y) => x === -3 && y >= 7 && y <= 12,
+    { ...sidewalkClear, comfortSunExposureLevel: 3, comfortAirLevel: 1, comfortCrowdLevel: 2, parkNarrow: true },
   )
-  setPatchProps(grid, -9, -8, { comfortCrowdLevel: 3 })
-  setPatchProps(grid, -6, -4, { comfortCrowdLevel: 3 })
-  setPatchProps(grid, -5, -4, { comfortCrowdLevel: 3 })
-  setPatchProps(grid, -4, -4, { comfortCrowdLevel: 3 })
-  setPatchProps(grid, -3, -4, { comfortCrowdLevel: 3 })
-  setPatchProps(grid, -2, -4, { comfortCrowdLevel: 3 })
-  setPatchProps(grid, -9, -5, { comfortAirLevel: 2 })
-  setPatchProps(grid, -6, -4, { comfortAirLevel: 2 })
-  setPatchProps(grid, -3, -4, { comfortAirLevel: 2 })
-  setPatchProps(grid, -2, -4, { comfortAirLevel: 2 })
+  setPatchProps(grid, -3, 8, { comfortCrowdLevel: 3 })
+  setPatchProps(grid, -3, 10, { comfortAirLevel: 2 })
 
-  // V2 CROSSING 1: (-2,-3) to (-2,-2) — highBuildingShadow: false
+  // V2 short E jog: y=12, x=-2 to -1 — NE corner of WSP, treated as sidewalk
   setGridRange(grid,
-    (x, y) => x === -2 && y >= -3 && y <= -2,
-    { ...crossingClear, highTraffic: false, bigRoad: false, hasTrafficLight: true, median: false, complexCrossing: false, highBuildingShadow: false },
-  )
-
-  // V2 SIDEWALK 2: x=-2, y=-1 to y=8
-  setGridRange(grid,
-    (x, y) => x === -2 && y >= -1 && y <= 8,
-    { ...sidewalkClear, comfortSunExposureLevel: 3, comfortAirLevel: 1, comfortCrowdLevel: 2 },
-  )
-  setGridRange(grid,
-    (x, y) => x === -2 && y >= -1 && y <= 1,
-    { comfortCrowdLevel: 3 },
-  )
-  setGridRange(grid,
-    (x, y) => x === -2 && y >= 6 && y <= 8,
-    { comfortAirLevel: 2 },
-  )
-
-  // V2 SIDEWALK 3: y=8, x=-3 to x=-11
-  setGridRange(grid,
-    (x, y) => y === 8 && x >= -11 && x <= -3,
-    { ...sidewalkClear, comfortSunExposureLevel: 3, comfortAirLevel: 1, comfortCrowdLevel: 2 },
-  )
-  setGridRange(grid,
-    (x, y) => y === 8 && x >= -7 && x <= -5,
-    { comfortCrowdLevel: 1 },
-  )
-  setPatchProps(grid, -9, 8, { comfortAirLevel: 2 })
-
-  // V2 SIDEWALK 4: x=-11, y=9 to y=16
-  setGridRange(grid,
-    (x, y) => x === -11 && y >= 9 && y <= 16,
+    (x, y) => y === 12 && x >= -2 && x <= -1,
     { ...sidewalkClear, comfortSunExposureLevel: 3, comfortAirLevel: 1, comfortCrowdLevel: 3 },
   )
 
-  // V2 CROSSING 2: (-11,17) to (-11,18) — highBuildingShadow: true
-  setGridRange(grid,
-    (x, y) => x === -11 && y >= 17 && y <= 18,
-    { ...crossingClear, highTraffic: false, bigRoad: true, hasTrafficLight: true, median: false, complexCrossing: false, highBuildingShadow: true },
-  )
-
-  // V2 SIDEWALK 5: x=-11, y=19 to y=21
-  setGridRange(grid,
-    (x, y) => x === -11 && y >= 19 && y <= 21,
-    { ...sidewalkClear, comfortSunExposureLevel: 3, comfortAirLevel: 1, comfortCrowdLevel: 2 },
-  )
-  setPatchProps(grid, -11, 20, { comfortCrowdLevel: 3 })
-
-  // V2 CROSSING 3: (-11,22) to (-11,23) — highBuildingShadow: false
-  setGridRange(grid,
-    (x, y) => x === -11 && y >= 22 && y <= 23,
-    { ...crossingClear, highTraffic: false, bigRoad: false, hasTrafficLight: true, median: false, complexCrossing: false, highBuildingShadow: false },
-  )
-
-  // Transition patch (-11,24): low sun (sidewalk)
-  setPatchProps(grid, -11, 24, {
-    ...sidewalkClear, comfortSunExposureLevel: 1, comfortAirLevel: 1, comfortCrowdLevel: 2,
+  // V2 CROSSING 1: patch (-1,13) — Waverly Pl crossing north
+  setPatchProps(grid, -1, 13, {
+    ...crossingClear, highTraffic: false, bigRoad: false, hasTrafficLight: true, median: false, complexCrossing: false, highBuildingShadow: false,
   })
 
-  // V2 CROSSING 4: y=24, x=-13 to x=-12 — highBuildingShadow: false
+  // V2 SIDEWALK 2: x=-1, y=14 to 15 — Washington Mews area
   setGridRange(grid,
-    (x, y) => y === 24 && x >= -13 && x <= -12,
-    { ...crossingClear, highTraffic: false, bigRoad: false, hasTrafficLight: true, median: false, complexCrossing: false, highBuildingShadow: false },
+    (x, y) => x === -1 && y >= 14 && y <= 15,
+    { ...sidewalkClear, comfortSunExposureLevel: 3, comfortAirLevel: 1, comfortCrowdLevel: 2 },
   )
 
-  // V2 SIDEWALK 6: y=24, x=-14 to x=-22
-  // Set all V2 Sidewalk 6 patches as sidewalk first
+  // V2 Phase 4: W short — y=15, x=-7 to -2 — not a formal road, treated as sidewalk
   setGridRange(grid,
-    (x, y) => y === 24 && x >= -22 && x <= -14,
-    { ...sidewalkClear },
-  )
-  setGridRange(grid,
-    (x, y) => y === 24 && x >= -19 && x <= -14,
-    { comfortAirLevel: 1, comfortCrowdLevel: 2 },
-  )
-  setPatchProps(grid, -14, 24, { comfortCrowdLevel: 3 })
-  setPatchProps(grid, -20, 24, { comfortSunExposureLevel: 3, comfortAirLevel: 1, comfortCrowdLevel: 2 })
-  setPatchProps(grid, -21, 24, { comfortSunExposureLevel: 3, comfortAirLevel: 1, comfortCrowdLevel: 2 })
-  setPatchProps(grid, -22, 24, { comfortSunExposureLevel: 1, comfortAirLevel: 1, comfortCrowdLevel: 2 })
-
-  // V2 CROSSING 5: (-22,23) to (-22,22) — highBuildingShadow: false
-  setGridRange(grid,
-    (x, y) => x === -22 && y >= 22 && y <= 23,
-    { ...crossingClear, highTraffic: false, bigRoad: false, hasTrafficLight: true, median: false, complexCrossing: false, highBuildingShadow: false },
+    (x, y) => y === 15 && x >= -7 && x <= -2,
+    { ...sidewalkClear, comfortSunExposureLevel: 3, comfortAirLevel: 1, comfortCrowdLevel: 2 },
   )
 
-  // V2 SIDEWALK 7: x=-22, y=19 to y=21
+  // V2 SIDEWALK 3: patch (-7,16) — below E 8th
+  setPatchProps(grid, -7, 16, {
+    ...sidewalkClear, comfortSunExposureLevel: 3, comfortAirLevel: 1, comfortCrowdLevel: 2,
+  })
+
+  // V2 CROSSING 2: patch (-7,17) — E 8th St / 5th Ave
+  setPatchProps(grid, -7, 17, {
+    ...crossingClear, highTraffic: false, bigRoad: true, hasTrafficLight: true, median: false, complexCrossing: false, highBuildingShadow: true,
+  })
+
+  // V2 SIDEWALK 4: x=-7, y=18 to 21 — between E 8th and W 9th
   setGridRange(grid,
-    (x, y) => x === -22 && y >= 19 && y <= 21,
+    (x, y) => x === -7 && y >= 18 && y <= 21,
+    { ...sidewalkClear, comfortSunExposureLevel: 3, comfortAirLevel: 1, comfortCrowdLevel: 2 },
+  )
+  setPatchProps(grid, -7, 19, { comfortCrowdLevel: 3 })
+
+  // V2 CROSSING 3: patch (-7,22) — W 9th St / 5th Ave
+  setPatchProps(grid, -7, 22, {
+    ...crossingClear, highTraffic: false, bigRoad: false, hasTrafficLight: true, median: false, complexCrossing: false, highBuildingShadow: false,
+  })
+
+  // V2 SIDEWALK 5: patch (-7,23) — above W 9th
+  setPatchProps(grid, -7, 23, {
+    ...sidewalkClear, comfortSunExposureLevel: 3, comfortAirLevel: 1, comfortCrowdLevel: 2,
+  })
+
+  // V2 CROSSING 4: patch (-8,23) — 5th Ave / W 9th, heading west
+  setPatchProps(grid, -8, 23, {
+    ...crossingClear, highTraffic: false, bigRoad: false, hasTrafficLight: true, median: false, complexCrossing: false, highBuildingShadow: false,
+  })
+
+  // V2 SIDEWALK 6: y=23, x=-9 to -22 — long westbound, scaffolding shade x=-18 to -13
+  setGridRange(grid,
+    (x, y) => y === 23 && x >= -22 && x <= -9,
+    { ...sidewalkClear, comfortSunExposureLevel: 3, comfortAirLevel: 1, comfortCrowdLevel: 2 },
+  )
+  setGridRange(grid, (x, y) => y === 23 && x >= -18 && x <= -13, { comfortSunExposureLevel: 1 })
+  setPatchProps(grid, -15, 23, { comfortCrowdLevel: 3 })
+
+  // V2 CROSSING 5: patch (-22,22) — W 9th St / 6th Ave — first crossing on 6th Ave
+  setPatchProps(grid, -22, 22, {
+    ...crossingClear, highTraffic: true, bigRoad: true, hasTrafficLight: true, median: false, complexCrossing: false, highBuildingShadow: false,
+  })
+
+  // V2 SIDEWALK 7: x=-22, y=18 to 21 — between W 9th and E 8th
+  setGridRange(grid,
+    (x, y) => x === -22 && y >= 18 && y <= 21,
     { ...sidewalkClear, comfortSunExposureLevel: 3, comfortAirLevel: 1, comfortCrowdLevel: 2 },
   )
   setPatchProps(grid, -22, 21, { comfortSunExposureLevel: 1, comfortCrowdLevel: 3 })
 
-  // V2 CROSSING 6: (-22,18) to (-22,17) — highBuildingShadow: false
-  setGridRange(grid,
-    (x, y) => x === -22 && y >= 17 && y <= 18,
-    { ...crossingClear, highTraffic: false, bigRoad: true, hasTrafficLight: true, median: false, complexCrossing: false, highBuildingShadow: false },
-  )
-
-  // V2 SIDEWALK 8: x=-22, y=-1 to y=16
-  setGridRange(grid,
-    (x, y) => x === -22 && y >= -1 && y <= 16,
-    { ...sidewalkClear, comfortSunExposureLevel: 3, comfortAirLevel: 1, comfortCrowdLevel: 2 },
-  )
-  setGridRange(grid,
-    (x, y) => x === -22 && y >= 7 && y <= 10,
-    { comfortCrowdLevel: 3 },
-  )
-  setGridRange(grid,
-    (x, y) => x === -22 && y >= 1 && y <= 3,
-    { comfortCrowdLevel: 3 },
-  )
-
-  // V2 CROSSING 7: (-22,-2) to (-22,-3) — highBuildingShadow: false
-  setGridRange(grid,
-    (x, y) => x === -22 && y >= -3 && y <= -2,
-    { ...crossingClear, highTraffic: false, bigRoad: false, hasTrafficLight: true, median: false, complexCrossing: false, highBuildingShadow: false },
-  )
-
-  // V2 SIDEWALK 9: x=-22, y=-4 to y=-6
-  setGridRange(grid,
-    (x, y) => x === -22 && y >= -6 && y <= -4,
-    { ...sidewalkClear, comfortSunExposureLevel: 3, comfortAirLevel: 1, comfortCrowdLevel: 3 },
-  )
-
-  // V2 CROSSING 8: (-22,-7) — highBuildingShadow: false
-  setPatchProps(grid, -22, -7, {
-    ...crossingClear, highTraffic: false, bigRoad: false, hasTrafficLight: true, median: false, complexCrossing: false, highBuildingShadow: false,
+  // V2 CROSSING 6: patch (-22,17) — E 8th St / 6th Ave
+  setPatchProps(grid, -22, 17, {
+    ...crossingClear, highTraffic: true, bigRoad: true, hasTrafficLight: true, median: false, complexCrossing: false, highBuildingShadow: false,
   })
 
-  // V2 SIDEWALK 10: x=-22, y=-8 to y=-10
+  // V2 SIDEWALK 8: x=-22, y=8 to 16 — moderate crowd y=10-12
   setGridRange(grid,
-    (x, y) => x === -22 && y >= -10 && y <= -8,
+    (x, y) => x === -22 && y >= 8 && y <= 16,
     { ...sidewalkClear, comfortSunExposureLevel: 3, comfortAirLevel: 1, comfortCrowdLevel: 2 },
   )
-  setPatchProps(grid, -22, -10, { comfortAirLevel: 2, comfortCrowdLevel: 3 })
+  setGridRange(grid, (x, y) => x === -22 && y >= 10 && y <= 12, { comfortCrowdLevel: 3 })
 
-  // V2 SIDEWALK 11: y=-10, x=-21 to x=-11
+  // V2 CROSSING 7: patch (-22,13) — Waverly / 6th Ave — overwrites the sidewalk set above
+  setPatchProps(grid, -22, 13, {
+    ...crossingClear, highTraffic: true, bigRoad: true, hasTrafficLight: true, median: false, complexCrossing: false, highBuildingShadow: false,
+  })
+
+  // V2 SIDEWALK 8 adjustment: patch (-22,7) — last S patch before E turn
+  setPatchProps(grid, -22, 7, {
+    ...sidewalkClear, comfortSunExposureLevel: 3, comfortAirLevel: 1, comfortCrowdLevel: 2,
+  })
+
+  // V2 Phase 8: E back to start — y=7, x=-21 to -3 — odor from trash at (-15,7), moderate crowd x=-10 to -8
   setGridRange(grid,
-    (x, y) => y === -10 && x >= -21 && x <= -11,
+    (x, y) => y === 7 && x >= -21 && x <= -3,
     { ...sidewalkClear, comfortSunExposureLevel: 3, comfortAirLevel: 1, comfortCrowdLevel: 2 },
   )
-  setPatchProps(grid, -20, -10, { comfortAirLevel: 3 })
-  setPatchProps(grid, -14, -10, { comfortAirLevel: 3 })
-  setPatchProps(grid, -19, -10, { comfortCrowdLevel: 3 })
-  setPatchProps(grid, -18, -10, { comfortCrowdLevel: 3 })
-  setPatchProps(grid, -16, -10, { comfortCrowdLevel: 3 })
-  setPatchProps(grid, -15, -10, { comfortCrowdLevel: 3 })
-  setPatchProps(grid, -13, -10, { comfortCrowdLevel: 3 })
-  setPatchProps(grid, -12, -10, { comfortCrowdLevel: 1 })
+  setPatchProps(grid, -15, 7, { comfortAirLevel: 3 })
+  setGridRange(grid, (x, y) => y === 7 && x >= -10 && x <= -8, { comfortCrowdLevel: 3 })
 }

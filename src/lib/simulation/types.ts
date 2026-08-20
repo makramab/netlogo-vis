@@ -1,3 +1,5 @@
+import { RELIEF_THRESHOLD, STRESS_THRESHOLD } from '#/lib/simulation/calibrated-params'
+
 export type StressLevel = 'stress' | 'baseline' | 'relief'
 
 export type Landuse =
@@ -33,6 +35,16 @@ export interface Patch {
   median: boolean
   hasTrafficLight: boolean
   complexCrossing: boolean
+  /**
+   * True where a pedestrian cannot see oncoming traffic from the far side
+   * (paper §2.3.7 crossing risk term). manhattan_stress_abm_v2.nlogo hardcodes
+   * this to always-clear for every crossing, so it's never set true here —
+   * kept as a field for structural fidelity to the formula, not because any
+   * patch currently uses it.
+   */
+  noFarsideVisibility: boolean
+  /** NetLogo `park-narrow?` — narrow park path segment, grants an extra sun-relief bonus (paper §2.3.7). */
+  parkNarrow: boolean
 
   // Comfort levels (1-5)
   comfortNoiseLevel: number
@@ -46,10 +58,11 @@ export interface Agent {
   y: number
   heading: number
   phase: number
-  stress: number // 0=relief, 1=baseline, 2=stress
+  stress: number // continuous, 0.0 (full relief) – 2.0 (full stress), neutral = 1.0
   stressLevel: StressLevel
-  stressTimer: number
-  checkFarsideTraffic: number // 0 or 1
+  /** Running total of (stress - 1.0) each tick, used for the fatigue term (paper §2.3.7). */
+  cumulativeStress: number
+  ticksWalked: number
 }
 
 export interface SimulationSnapshot {
@@ -63,9 +76,9 @@ export interface SimulationResult {
 }
 
 export function getStressLabel(stress: number): string {
-  if (stress === 0) return 'Relief'
-  if (stress === 1) return 'Baseline'
-  return 'Stress'
+  if (stress >= STRESS_THRESHOLD) return 'Stress'
+  if (stress <= RELIEF_THRESHOLD) return 'Relief'
+  return 'Baseline'
 }
 
 export function getStressColor(stressLevel: StressLevel): string {
@@ -74,9 +87,10 @@ export function getStressColor(stressLevel: StressLevel): string {
   return 'var(--stress-baseline)'
 }
 
-// Grid dimensions matching NetLogo world: -30 to 30 x, -25 to 25 y = 61x51
-export const GRID_WIDTH = 61
-export const GRID_HEIGHT = 51
-export const MIN_X = -30
-export const MIN_Y = -25
-export const MAX_Y = 25
+// Grid dimensions matching manhattan_stress_abm_v2.nlogo's world (route spans
+// x: -23..21, y: 0..23), with a margin for rendering context.
+export const GRID_WIDTH = 54
+export const GRID_HEIGHT = 34
+export const MIN_X = -28
+export const MIN_Y = -5
+export const MAX_Y = 28
